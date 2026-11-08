@@ -428,6 +428,13 @@ function stamp(t, t0, o = {}) {
 K.scene("pol-hero", {
   says: "焦点人物大头破框而出，大字压身，镜头步步逼近观众",
   need: ["headline"],
+  help: {
+    headline: "主大字", sub: "副标字", img: "人物透明抠像",
+    imgW: "抠像宽", imgH: "抠像高", personH: "人高", personX: "人中心X", personY: "人顶Y",
+    fill: "填色", headlineSize: "字号", subSize: "副字号", headlineRot: "倾斜角", subRot: "副字角",
+    shakeAt: "震动时刻", shakeAmp: "震动幅度", bgC1: "背景内圈色", bgC2: "背景外圈色",
+    drawAt: "大字砸入时刻", stroke: "描边宽", shadow: "阴影"
+  },
   make(p, c) {
     const tSlam = c.at(p.drawAt) ?? (c.t0 + 0.02);
     const tShake = p.shakeAt ? c.at(p.shakeAt) : null;
@@ -472,6 +479,11 @@ K.scene("pol-hero", {
 K.scene("pol-slap", {
   says: "左右并列：左边是当年承诺，右边是今日打脸事实；中间重重砸下印章",
   need: ["past", "now"],
+  help: {
+    past: "当年说法", pastTitle: "左侧标题",
+    now: "如今现实", nowTitle: "右侧标题",
+    stampText: "印章文字", stampAt: "盖章时刻"
+  },
   make(p, c) {
     const tStamp = c.at(p.stampAt) ?? (c.t0 + 0.8);
     return t => {
