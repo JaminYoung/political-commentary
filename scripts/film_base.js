@@ -78,9 +78,22 @@ async function init(o={}){
   return out.map(t=>{const r={text:t,at:acc};acc+=t.length;return r;});
  }
  const CH={};
+ // 烧录字幕和 SRT 用同一份断句：o.captionSegments = {句id: [[起,止),…]}（script.json 每句的 caption_segments，0-based、止不含）。
+ // 没写的句子才退回 chunksOf 按标点猜。通用入口 film.js 会自动从 script.json 读进来。
+ const SEG=o.captionSegments??{};
+ const segChunks=(id,text)=>{const sg=SEG[id];if(!Array.isArray(sg)||!sg.length)return null;
+  const out=[];
+  for(const x of sg){
+   if(Array.isArray(x)&&x.length===2&&x[1]>x[0])out.push({text:text.slice(x[0],x[1]),at:x[0]});
+   else if(x&&typeof x==='object'&&typeof x.start_char==='number'&&typeof x.end_char==='number'&&x.end_char>x.start_char){
+    const txt=Array.isArray(x.lines)&&x.lines.length?x.lines.join('\n'):text.slice(x.start_char,x.end_char);
+    out.push({text:txt,at:x.start_char});
+   }
+  }
+  return out.length?out:null;};
  function subText(s,t){
-  if(s.text.length<=maxLen||!s.id)return s.text.replace(/[。]$/,'');
-  const chunks=CH[s.id]??(CH[s.id]=chunksOf(s.text,maxLen));
+  if(!s.id)return s.text.replace(/[。]$/,'');
+  const chunks=CH[s.id]??(CH[s.id]=segChunks(s.id,s.text)??(s.text.length<=maxLen?[{text:s.text,at:0}]:chunksOf(s.text,maxLen)));
   const bb=BT[s.id];let idx=0;
   for(let i=0;i<chunks.length;i++){if(t>=bb.chars[Math.min(chunks[i].at,bb.chars.length-1)][1]-.05)idx=i;}
   return chunks[idx].text.replace(/[，。：、；？！,;:?!]$/,'');
@@ -88,7 +101,7 @@ async function init(o={}){
  const subAt=t=>{
   if(captionMode!=='burned')return null;   // sidecar / off：不画字幕，交给独立字幕文件
   const s=SUBS.find(x=>t>=x.start&&t<x.end);
-  return s?{text:s.text,html:`<div class="sub">${lat(subText(s,t))}</div>`}:null;
+  return s?{text:s.text,html:`<div class="sub">${subText(s,t).split('\n').map(lat).join('<br>')}</div>`}:null;
  };
 
  // 镜头登记：shot(起, 止, t=>这一帧的 HTML)

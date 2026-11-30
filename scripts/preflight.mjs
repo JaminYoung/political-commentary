@@ -61,11 +61,14 @@ const beats = T_.ok && Array.isArray(timeline.beats) ? timeline.beats : (T_.ok ?
 // ---------- 文案 ↔ 时间线：规范化签名逐项比（不靠两种语言的 JSON 文本格式） ----------
 // 关键：script 里 voice/rate 没写是合法的（用地区默认）。签名里比的是**解析后**的值，
 // 和 temp_voice.py 写进签名的 VOICE/RATE 对齐，否则"只写 region"的新时间线会被假报 stale。
-const REGION_DEFAULT_VOICE = {taiwan: 'zh-TW-YunJheNeural', hongkong: 'zh-HK-WanLungNeural'};
+// 旁白语言 lang 和议题地区 region 分开：港澳议题默认粤语（yue），也可以显式写 lang:'zh-CN' 做普通话版（给内地平台）。
+const REGION_LANG = {taiwan: 'zh-TW', hongkong: 'yue', macau: 'yue'};
+const LANG_VOICE = {'zh-TW': 'zh-TW-YunJheNeural', yue: 'zh-HK-WanLungNeural', 'zh-CN': 'zh-CN-YunxiNeural'};
+const LANG_PREFIX = {'zh-TW': /^zh-TW-/, yue: /^zh-HK-/, 'zh-CN': /^zh-CN-/};
+const resolveLang = S => S.lang ?? REGION_LANG[S.region] ?? 'zh-CN';
 function resolveVoice(S) {
   if (S.voice) return S.voice;
-  if (S.region && REGION_DEFAULT_VOICE[S.region]) return REGION_DEFAULT_VOICE[S.region];
-  return 'zh-CN-YunxiNeural';
+  return LANG_VOICE[resolveLang(S)] ?? 'zh-CN-YunxiNeural';
 }
 function resolveRate(S) { return S.rate ?? '+0%'; }
 
@@ -125,20 +128,21 @@ if (S_.ok && T_.ok) {
 
 // ---------- 地区 ↔ 语音 ----------
 // 用**解析后**的音色判断：script 里只写 region、不写 voice 是合法的（会落到地区默认）。
-if (S_.ok && script.region) {
-  const want = {taiwan: /^zh-TW-/, hongkong: /^zh-HK-/}[script.region];
+if (S_.ok && (script.region || script.lang)) {
+  const lang = resolveLang(script), want = LANG_PREFIX[lang];
   const resolved = resolveVoice(script);
-  if (want && !want.test(resolved)) {
-    block('locale_voice_mismatch', `region=${script.region} 却用 ${resolved}：香港必须 zh-HK-*，台湾必须 zh-TW-*，不能静默用普通话`);
+  if (script.lang && !LANG_PREFIX[script.lang]) block('bad_lang', `script.json 的 lang 只能是 ${Object.keys(LANG_PREFIX).join(' / ')}，现在是 ${script.lang}`);
+  else if (want && !want.test(resolved)) {
+    block('locale_voice_mismatch', `lang=${lang}（region=${script.region ?? '—'}）却用 ${resolved}：粤语稿用 zh-HK-*，台湾国语稿用 zh-TW-*，普通话稿用 zh-CN-*；要做普通话版就在 script.json 写 "lang": "zh-CN"`);
   }
-  R.evidence.locale = {region: script.region, voice: resolved, rate: resolveRate(script), explicit: !!script.voice};
+  R.evidence.locale = {region: script.region, lang, voice: resolved, rate: resolveRate(script), explicit: !!script.voice};
 }
 
 // ---------- 繁体残留：只查港台，且只查"不歧义"的简体字 ----------
 // 简繁同形的字（台/量/件/防/里/东…有的在繁体里也是这个字形）不能当残留。
 // 这里只列**确定只在简体侧**用的字，并且按"硬/软"分开：硬错误直接 blocking。
-const SIMPLIFIED_HARD = '径网络连线数软质项选举议员询预算门槛开启关闭区间这个话说还进问时间导构应该现发现实产业经济军国视频过个们动两让给带级层业员织机图认识觉';
-if (S_.ok && ['taiwan', 'hongkong'].includes(script.region)) {
+const SIMPLIFIED_HARD = '径网络连线数软质项选举议员询预门槛开启关闭区间这个话说还进问时间导构应该现发现实产业经济军国视频过个们动两让给带级层业员织机图认识觉';
+if (S_.ok && ['taiwan', 'hongkong', 'macau'].includes(script.region) && resolveLang(script) !== 'zh-CN') {
   const texts = (script.lines ?? []).map(l => l.text).join('\n');
   const hard = [...new Set([...SIMPLIFIED_HARD].filter(ch => texts.includes(ch)))];
   if (hard.length) {
@@ -198,7 +202,12 @@ async function inspectPage() {
   const port = srv.address().port;
   let browser;
   try {
-    browser = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-lcd-text']});
+    {
+      const opt = {args: ['--force-color-profile=srgb', '--disable-lcd-text']};
+      // Playwright 自带 Chromium → 本机 Chrome → 本机 Edge（和 render.mjs 一致）
+      try { browser = await chromium.launch(opt); }
+      catch (e) { for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({...opt, channel}); break; } catch {} } if (!browser) throw e; }
+    }
     const ctx = await browser.newContext({viewport: {width: 1920, height: 1080}});
     const p = await ctx.newPage();
     const errs = [];
@@ -347,15 +356,27 @@ function probe(file) {
     R.evidence.regional = page.info.regionalActive;
     R.evidence.fonts = page.info.fontFaces;
 
-    // 字体：区域主题真的启用时，该族必须有 loaded
+    // 字体：区域主题启用且不是普通话简体版（lang !== 'zh-CN'）时，本地繁体粗体族必须 loaded
     const reg = page.info.regionalActive;
-    if (reg) {
-      const need = reg === 'hongkong' ? 'NotoHKH' : 'NotoTCH';
+    const resolvedLang = S_.ok ? resolveLang(script) : null;
+    if (reg && resolvedLang !== 'zh-CN') {
+      const need = (reg === 'hongkong' || reg === 'macau') ? 'NotoHKH' : 'NotoTCH';
       const loaded = page.info.fontFaces.some(f => f.family === need && f.status === 'loaded');
-      if (!loaded) block('font_not_loaded', `region=${reg} 但 ${need} 没有 loaded：港台片会掉回系统字体`);
-      // 实际使用的 computed 字重（巨字应当 900）
-      const used = await (async () => 0)();
+      if (!loaded) block('font_not_loaded', `region=${reg}（lang=${resolvedLang ?? '—'}）但 ${need} 没有 loaded：港澳台繁体片会掉回系统字体`);
       R.evidence.font_required = need;
+    }
+
+    // 画面配额（kit.js quota()，v0.4）：没过就阻断——字卡堆满、一张图用到底、一镜十几秒的片子不让渲
+    const quota = page.info.rep?.quota ?? null;
+    if (quota) {
+      R.evidence.visual_quota = quota.metrics;
+      for (const f of quota.fails ?? []) block('visual_quota_' + f.code, f.msg);
+      if (quota.metrics?.placeholders) {
+        const msg = `${quota.metrics.placeholders} 镜还在用占位图（assets/kit/ph/）：成片前全部换成真素材`;
+        if (STAGE === 'delivery') block('placeholder_assets', msg); else warn('placeholder_assets', msg);
+      }
+    } else if (R.evidence.policy === 'politics' && page.info.rep) {
+      warn('no_visual_quota', 'KIT_REPORT 里没有 quota：lib/kit.js 可能是旧版，跑 new_film.mjs --sync 更新');
     }
 
     // 镜头覆盖
@@ -485,20 +506,33 @@ function probe(file) {
   // ---------- delivery ----------
   if (STAGE === 'delivery') {
     // clean 版不应该有烧录字幕：读 film.js 里的 captionMode
+    // 字幕方式：shotlist.json 的 captionMode（v0.4 起的默认入口，默认 burned）→ 否则读 film.js 里写死的 captionMode → 否则 sidecar
     let captionMode = 'sidecar';
     try {
-      const fsrc = fs.readFileSync(path.join(DIR, 'film.js'), 'utf8');
-      const m = /captionMode\s*:\s*['"]([^'"]+)['"]/.exec(fsrc);
-      if (m) captionMode = m[1];
-    } catch {}
+      const sl = JSON.parse(fs.readFileSync(path.join(DIR, 'shotlist.json'), 'utf8'));
+      captionMode = sl.captionMode ?? 'burned';
+    } catch {
+      try {
+        const fsrc = fs.readFileSync(path.join(DIR, 'film.js'), 'utf8');
+        const m = /captionMode\s*:\s*['"]([^'"]+)['"]/.exec(fsrc);
+        if (m) captionMode = m[1];
+      } catch {}
+    }
     R.evidence.caption_mode = captionMode;
     // 正式交付命名（按约定）：clean 是默认，burned 是显式备用
-    const vids = ['final_clean_720.mp4', 'final_clean_1080.mp4', 'final_720.mp4', 'final_1080.mp4']
-      .map(f => path.join(OUT, f)).filter(f => fs.existsSync(f));
-    if (!vids.length) block('no_video', `${OUT} 里没有 final_clean_720.mp4（或 legacy 的 final_720.mp4）`);
-    // clean 版不允许有烧录字幕：用 caption_mode 判断
-    if (captionMode !== 'burned' && vids.length) {
-      R.evidence.caption_mode = captionMode;
+    const names = captionMode === 'burned'
+      ? ['final_burned_720.mp4', 'final_burned_1080.mp4', 'final_720.mp4', 'final_1080.mp4']
+      : ['final_clean_720.mp4', 'final_clean_1080.mp4', 'final_720.mp4', 'final_1080.mp4'];
+    const vids = names.map(f => path.join(OUT, f)).filter(f => fs.existsSync(f));
+    if (!vids.length) block('no_video', `${OUT} 里没有 ${names[0]}（captionMode=${captionMode}；legacy 名 final_720.mp4 也认）`);
+    // clean 版不允许有烧录字幕；burned 版确认页面真的画出了 .sub
+    if (page) {
+      const subFrames = page.frames.filter(f => f.subs > 0).length;
+      if (captionMode === 'sidecar' && subFrames > 0) {
+        block('burned_sub_in_clean', `captionMode=sidecar（clean 交付），但有 ${subFrames} 个抽样帧画出了 .sub 烧录字幕`);
+      } else if (captionMode === 'burned' && page.frames.length && subFrames === 0) {
+        warn('no_burned_sub', 'captionMode=burned，但抽样帧里没有看到 .sub 字幕元素：确认 film.js 已把 captionMode:"burned" 传给 FB.init');
+      }
     }
     for (const v of vids) {
       const name = path.basename(v);
@@ -572,8 +606,9 @@ function probe(file) {
     };
     const inputHash = (() => {
       const files = [
-        'script.json', 'editorial.json', 'timeline.json', 'film.js', 'film.css',
-        'out/captions.zh-TW.srt', 'out/captions.zh-HK.srt', 'out/captions.json',
+        'script.json', 'editorial.json', 'timeline.json', 'shotlist.json', 'film.js', 'film.css',
+        'captions.zh-TW.srt', 'captions.zh-HK.srt', 'captions.zh-CN.srt', 'captions.json',
+        'out/captions.zh-TW.srt', 'out/captions.zh-HK.srt', 'out/captions.zh-CN.srt', 'out/captions.json',
       ].map(f => `${f}=${bufHash(path.join(DIR, f))}`);
       // lib/ 是真正参与渲染的代码（kit、local_native、film_base…），必须进来
       const lib = collect(path.join(DIR, 'lib'), 'lib', []);

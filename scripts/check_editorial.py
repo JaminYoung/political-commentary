@@ -16,7 +16,9 @@ REGION_STANCE = {
     'general': {'neutral', 'custom'},
     'taiwan': {'neutral', 'green-leaning', 'blue-leaning', 'custom'},
     'hongkong': {'neutral', 'establishment-leaning', 'pan-democratic-leaning', 'custom'},
+    'macau': {'neutral', 'establishment-leaning', 'pan-democratic-leaning', 'custom'},
 }
+LANGS = {'zh-TW', 'yue', 'zh-CN'}
 STYLES = {'objective', 'traffic', 'outrage', 'adversarial'}
 EMOTION = {0, 1, 2, 3}
 PROFANITY = {'none', 'mild', 'bleeped'}
@@ -56,13 +58,26 @@ def is_iso_datetime(s):
         return False
 
 
-def check_film_claims(film_path, claim_ids):
+def check_film_claims(film_path, claim_ids, shotlist_path=None):
     """镜头表里的 claimIds / sourceIds 必须指向 editorial.json 里真实存在的 id。
 
-    film.js 是 JS，不执行它，只在源码里抓 `claimIds:[...]` / `sourceIds:[...]` 的字面量。
-    抓不到数组（写成变量、拼接）就返回 None，表示"没法自动查，得人工核对"——不假装查过。
+    优先读 shotlist.json（结构化 JSON，100% 精确）；没有 shotlist.json 时再在 film.js 源码里抓字面量。
+    抓不到数组就返回 None，表示"没法自动查，得人工核对"——不假装查过。
     """
     import os, re
+    if shotlist_path and os.path.exists(shotlist_path):
+        try:
+            sl = json.loads(open(shotlist_path, 'r', encoding='utf-8').read())
+            found = []
+            for idx, sh in enumerate(sl.get('shots') or [], 1):
+                if not isinstance(sh, dict):
+                    continue
+                for key in ('claimIds', 'sourceIds'):
+                    for ref in sh.get(key) or []:
+                        found.append((key, str(ref), f'shotlist.json#shot{idx}'))
+            return found if found else None
+        except (OSError, json.JSONDecodeError):
+            pass
     if not os.path.exists(film_path):
         return None
     try:
@@ -74,7 +89,7 @@ def check_film_claims(film_path, claim_ids):
         key, body = m.group(1), m.group(2)
         ids = re.findall(r"['\"]([^'\"]+)['\"]", body)
         for i in ids:
-            found.append((key, i, src[:m.start()].count('\n') + 1))
+            found.append((key, i, f'film.js:{src[:m.start()].count(chr(10)) + 1}'))
     if not found:
         return None
     return found
@@ -117,6 +132,8 @@ def check(doc, script_beats=None, base_dir=None, film_claims=None, source_ids=No
             if s not in STYLES:
                 err(f'config.styles[{i}]', f'只能是 {sorted(STYLES)}，现在是 {s!r}')
 
+    if 'lang' in cfg and cfg['lang'] is not None and cfg['lang'] not in LANGS:
+        err('config.lang', f'只能是 {sorted(LANGS)}，现在是 {cfg["lang"]!r}')
     if 'emotion' in cfg and cfg['emotion'] not in EMOTION:
         err('config.emotion', f'只能是 0 / 1 / 2 / 3，现在是 {cfg["emotion"]!r}')
     if 'profanity' in cfg and cfg['profanity'] not in PROFANITY:
@@ -280,11 +297,12 @@ def check(doc, script_beats=None, base_dir=None, film_claims=None, source_ids=No
 
     # ---------- 镜头表里的 claimIds / sourceIds（能从 film.js 抓到字面量才查） ----------
     if film_claims:
-        for key, ref, line in film_claims:
+        for key, ref, loc in film_claims:
+            loc_str = loc if isinstance(loc, str) else f'film.js:{loc}'
             if key == 'claimIds' and ref not in CID:
-                err(f'film.js:{line}', f'claimIds 引用了不存在的 claim {ref!r}（editorial.json 里没有）')
+                err(loc_str, f'claimIds 引用了不存在的 claim {ref!r}（editorial.json 里没有）')
             if key == 'sourceIds' and ref not in (source_ids or set()):
-                err(f'film.js:{line}', f'sourceIds 引用了不存在的来源 {ref!r}（editorial.json 里没有）')
+                err(loc_str, f'sourceIds 引用了不存在的来源 {ref!r}（editorial.json 里没有）')
 
     # ---------- fiction 模式的总开关 ----------
     # 声明义务：虚构片必须明确说"画面要挂常驻标记"，并且交代标记文字。
@@ -346,7 +364,7 @@ def main():
         notes.append('同目录没有 script.json：跳过 beat_ids 校验')
 
     # 镜头表（同目录 film.js）里的 claimIds / sourceIds 对照 editorial——抓不到字面量就说抓不到，不假装查过
-    film_claims = check_film_claims(os.path.join(base_dir, 'film.js'), None)
+    film_claims = check_film_claims(os.path.join(base_dir, 'film.js'), None, os.path.join(base_dir, 'shotlist.json'))
 
     # ---------- 跑检查 ----------
     E, W = check(doc, script_beats=script_beats, base_dir=base_dir,

@@ -8,9 +8,9 @@
 
 - **选立场，不改事实**：中立 / 偏绿 / 偏蓝 / 香港建制 / 香港泛民 / 自定义；同一份事实底稿可以出不同立场的版本，事件时间、票数、原话不动。
 - **选风格，能组合**：客观、爆料悬念、愤慨、强对立；粗口档位单独设，选愤慨不会自动加粗口。
-- **选地区，语言和画面一起变**：台湾＝繁体＋台湾国语＋Noto Sans TC Black；香港＝**书面粤语**＋粤语音色＋Noto Sans HK Black。不会拿普通话去读粤语稿。
-- **画面跟着论点走**：真实辩论动态、原声片段、原文摘录卡、图解（出席率清单/层级关系/统计口径）、少量人物抠像——不是每镜同一张头像。
-- **字幕默认独立文件**：成片 `final_clean_720.mp4` 不带烧录字幕，配 `captions.srt/.vtt` 和可开关 CC 的 `review-player.html`；平台 CC 单独上传。
+- **选地区与语言解耦**：支持 `taiwan` / `hongkong` / `macau` / `general`，并与旁白语言 `zh-TW` / `yue` / `zh-CN` 解耦（港澳议题传 `--lang zh-CN` 可出普通话简体版）。
+- **画面跟着论点走 + V1–V9 硬配额**：真实辩论动态、原声片段、原文摘录卡、图解、人物抠像，由 `shotlist.json` + `render.mjs --check-policy politics --check` 强制把关。
+- **字幕同源可控**：`shotlist.json` 默认烧录与 `caption_segments` 同源的硬字幕（`captionMode: "burned"`），也可切 `sidecar` 交付 `final_clean_720.mp4` + `captions.srt/.vtt` 和 `review-player.html`。
 - **事实有账可查**：`editorial.json` 记来源和每条 claim 的性质（事实/原话/分析/未证实/虚构），`check_editorial.py` 查引用、日期、立场配置。
 - **可以不要角标**：`overlays: none` 时画面不显示任何来源、性质、虚构、研究标签，出处只留在 `editorial.json`。
 - **交片前有闭环**：`preflight.mjs` 查程序能证明的，`references/self-review.md` 让你自己查语义和画面，两边都留证据。
@@ -203,7 +203,7 @@ node scripts/new_film.mjs D:/tmp/hk-demo --region hongkong
 
 # 2. 把示例的全部相关文件拷进去（不是只拷三个 json）
 $src = "examples/hongkong-native"
-Copy-Item "$src/film.js","$src/script.json","$src/editorial.json","$src/film.css","$src/cover.html","$src/cover.js" "D:/tmp/hk-demo/" -Force
+Copy-Item "$src/film.js","$src/shotlist.json","$src/script.json","$src/editorial.json","$src/film.css","$src/cover.html","$src/cover.js" "D:/tmp/hk-demo/" -Force
 Copy-Item "$src/assets/img/*" "D:/tmp/hk-demo/assets/img/" -Force
 
 # 3. 重出时间线（示例的 script.json 有台词但新目录还没有配音）

@@ -52,10 +52,14 @@ function wallItem(it,t,o={}){
  return `<div class="h-wall${it.img||it.clip||it.html?' pic':' tag'}" style="left:${f1(it.x-w/2)}px;top:${f1(it.y-h/2)}px;width:${w}px;height:${h}px;transform:translateY(${f1(dy)}px) rotate(${rot}deg);opacity:${f3(op)};filter:sepia(.12) brightness(${f3(.9-gray*.35)}) saturate(${f3(1-gray*.85)})${it.color?`;--c:${col(it.color)}`:''}">${media}${val}${it.label?`<div class="h-lab">${it.label}</div>`:''}${it.no&&t>=it.no?`<div class="h-no" style="opacity:${f3(C((t-it.no)/.18))}"></div>`:''}</div>`;
 }
 
-// ---------- 圆窗 / 竖窗的位置 ----------
-const PIP={cx:215,cy:792,d:292};                     // 左下角（字幕在中间那一行，左边让给她）
-const WIN={x:1372,y:150,w:476,h:684,r:16};             // 右边竖窗
-const PANEL={x:72,y:150,w:1216,h:684,r:16};            // 左边图形板（16:9 的画面缩进来）
+// ---------- 四种口播形态的位置：圆窗 / 竖窗 / 左右分屏 / 右上角新闻小屏 ----------
+const PIP={cx:215,cy:792,d:292};                        // 左下角圆窗（字幕在中间那一行，左边让给她）
+const WIN={x:1372,y:150,w:476,h:684,r:16};              // 右边竖窗
+const PANEL={x:72,y:150,w:1216,h:684,r:16};             // 左边 16:9 图形板（配 window）
+const SPLIT={x:64,y:178,w:760,h:558,r:16};              // 左半屏主播（逐条反驳 / 对照证据）
+const SPLIT_PANEL={x:864,y:178,w:992,h:558,r:16};       // 右半屏 16:9 证据板（配 split，避开字幕与角标）
+const BOX={x:1416,y:56,w:448,h:252,r:14};               // 右上角 16:9 新闻台主播小屏（完全避开左下角标和字幕）
+const HOST_FORMS=['pip','window','split','box'];
 // 一个"窗"：box={x,y,w,h,r}，里面是房间原片；c 是原片里落在窗中心的点，s 是原片放大倍数
 function winHTML(t,box,o={}){
  const s=o.s,cx=o.c[0],cy=o.c[1],l=box.w/2-cx*s,tp=box.h/2-cy*s;
@@ -68,8 +72,11 @@ function lookIn(box,v,html,o={}){
 }
 const pipView=t=>{const d=PIP.d,s=d/760;return {box:{x:PIP.cx-d/2,y:PIP.cy-d/2,w:d,h:d,r:d/2},c:[headX(t),FACE.y+60],s};};
 const winView=t=>{const s=WIN.h/1080*1.12;return {box:{...WIN},c:[headX(t)+10,FACE.y+215],s};};
+const splitView=t=>{const s=Math.max(SPLIT.w/1260,SPLIT.h/1080*1.14);return {box:{...SPLIT},c:[headX(t),FACE.y+195],s};};
+const boxView=t=>{const s=Math.max(BOX.w/1220,BOX.h/760);return {box:{...BOX},c:[headX(t),FACE.y+95],s};};
 const fullView=()=>({box:{x:0,y:0,w:1920,h:1080,r:0},c:[960,540],s:1});
-// 两个"窗"之间插值（她从全屏缩进圆窗、从竖窗长回全屏）：框、圆角、原片放大倍数、落在中心的点一起走
+const viewOf=(form,t)=>form==='window'?winView(t):form==='split'?splitView(t):form==='box'?boxView(t):form==='pip'?pipView(t):fullView();
+// 两个"窗"之间插值（她从全屏缩进圆窗/分屏/小屏、或任意形态之间过渡）：框、圆角、原片放大倍数、落在中心的点一起走
 function morph(a,b,e){
  const bx={x:lerp(a.box.x,b.box.x,e),y:lerp(a.box.y,b.box.y,e),w:lerp(a.box.w,b.box.w,e),h:lerp(a.box.h,b.box.h,e),r:lerp(a.box.r,b.box.r,e)};
  return {box:bx,c:[lerp(a.c[0],b.c[0],e),lerp(a.c[1],b.c[1],e)],s:Math.exp(lerp(Math.log(a.s),Math.log(b.s),e))};
@@ -80,45 +87,48 @@ async function use(K,o={}){
  HOST.name=o.name??'host';
  const F=K.F;
  HOST.frames=F.CL[HOST.name]??0;if(!HOST.frames)throw Error(`口播帧没有登记：assets/clips/counts.json 里要有 "${HOST.name}": 帧数（footage.py extract 或 ffmpeg 抽 30fps）`);
- try{HOST.box=await fetch(`assets/cut/${HOST.name}/box.json`).then(r=>r.json());}catch{HOST.box=null;}
- if(!HOST.box)console.warn('[host] 没有抠像（assets/cut/host/box.json）：挂墙上的东西、身后换世界都要抠像，先跑 matte.py + matte_clean.py');
+ if(o.cut===false){HOST.box=null;}
+ else{try{const r=await fetch(`assets/cut/${HOST.name}/box.json`);HOST.box=r.ok?await r.json():null;}catch{HOST.box=null;}}
+ if(!HOST.box&&o.cut!==false)console.warn('[host] 没有抠像（assets/cut/host/box.json）：挂墙上的东西、身后换世界都要抠像，先跑 matte.py + matte_clean.py');
  if(o.faceY)FACE.y=o.faceY;
  window.KIT_HOST.clipSrc=F.clipSrc;
- // 每一镜加 host:'pip' / 'window'：把那一镜的画面包一层
+ // 每一镜加 host:'pip' / 'window' / 'split' / 'box'：把那一镜的画面包一层
  const film0=K.film;
  K.film=async list=>{
   const out=await film0(list);
   for(let i=0;i<out.length;i++){
    const s=out[i],form=s.p.host;if(!form)continue;
-   if(!['pip','window'].includes(form))throw Error(`第 ${i+1} 镜：host 只能写 'pip' 或 'window'（全屏口播用 scene:'host'）`);
+   if(!HOST_FORMS.includes(form))throw Error(`第 ${i+1} 镜：host 只能写 ${HOST_FORMS.map(x=>`'${x}'`).join(' / ')}（全屏口播用 scene:'host'）`);
    const prev=out[i-1],pf=s.p.pipIn==='fade'?null:prev?.p.host??(prev?.scene==='host'?'room':null);
    const base=s.f,t0=s.t0;
-   const f=form==='pip'?pipWrap(base,t0,pf,prev):winWrap(base,t0,pf,prev?.f);
+   const f=(form==='pip'||form==='box')?floatWrap(form,base,t0,pf,prev):dockWrap(form,base,t0,pf,prev?.f);
    s.f=f;const sh=F.shots.find(x=>x.t0===s.t0);if(sh)sh.f=f;
   }
   // 提醒：完全没有她的时间
-  let run=0,last=0;for(const s of out){const has=s.scene==='host'||s.p.host;if(has){run=0;}else{run+=s.t1-s.t0;if(run>4.5)K.warns.push(`${s.t1.toFixed(1)} 秒前有 ${run.toFixed(1)} 秒完全没有她：参考片没有她的一段只有 2.5–4.5 秒，加 host:'pip' 或回到房间`);}last=s.t1;}
+  let run=0,last=0;for(const s of out){const has=s.scene==='host'||s.p.host;if(has){run=0;}else{run+=s.t1-s.t0;if(run>4.5)K.warns.push(`${s.t1.toFixed(1)} 秒前有 ${run.toFixed(1)} 秒完全没有她：参考片没有她的一段只有 2.5–4.5 秒，加 host:'pip'/'box'/'split' 或回到房间`);}last=s.t1;}
   return out;
  };
- // 圆窗：底下是这一镜自己的画面。上一镜是房间：她从全屏缩进圆里（0.5 秒）；上一镜已经有圆窗：圆不动（跨刀的那根线）；其他：淡入
- function pipWrap(base,t0,pf,prev){
+ // 浮窗（pip 圆窗 / box 右上角新闻小屏）：底下是这一镜自己的满屏画面，她从全屏/上一形态顺滑过渡过来
+ function floatWrap(form,base,t0,pf,prev){
   const prevF=prev?.f;
   return t=>{
    const u=t-t0;let h=base(t);
-   if(pf==='room'&&u<.5){const e=IO(u/.5),v=morph(fullView(),pipView(t),e),k=C(u/.32);
+   const target=viewOf(form,t);
+   if(pf==='room'&&u<.5){const e=IO(u/.5),v=morph(fullView(),target,e),k=C(u/.32);
     return h+`<div class="k-full" style="z-index:70">${winHTML(t,v.box,{s:v.s,c:v.c,ring:e>.15})}</div>`+(k<1?`<div class="k-full" style="z-index:71;opacity:${f3(1-k)}">${lookIn(v.box,v,MV.still(prevF,t))}</div>`:'');}
-   if(pf==='window'&&u<.45){const e=IO(u/.45),v=morph(winView(t),pipView(t),e);return h+`<div class="k-full" style="z-index:70">${winHTML(t,v.box,{s:v.s,c:v.c})}</div>`;}
-   const v=pipView(t),k=pf==='pip'?1:C(u/.3);
-   return h+`<div class="k-full" style="z-index:70;opacity:${f3(k)}">${winHTML(t,v.box,{s:v.s,c:v.c})}</div>`;
+   if(pf&&pf!==form&&pf!=='room'&&u<.45){const e=IO(u/.45),v=morph(viewOf(pf,t),target,e);return h+`<div class="k-full" style="z-index:70">${winHTML(t,v.box,{s:v.s,c:v.c})}</div>`;}
+   const k=pf===form?1:C(u/.3);
+   return h+`<div class="k-full" style="z-index:70;opacity:${f3(k)}">${winHTML(t,target.box,{s:target.s,c:target.c})}</div>`;
   };
  }
- // 竖窗：这一镜的画面缩进左边的板子（像一块屏幕），她在右边竖窗里。上一镜是房间：她从全屏缩进竖窗，板子从左边滑进来
- function winWrap(base,t0,pf,prevF){
-  const P=PANEL,sc=P.w/1920;
+ // 并排窗（window 左大图右竖窗 / split 左主播右证据板）：画面缩进 16:9 证据板，与主播窗并列在舞台上
+ function dockWrap(form,base,t0,pf,prevF){
+  const P=form==='split'?SPLIT_PANEL:PANEL,sc=P.w/1920,slideDir=form==='split'?90:-90;
   return t=>{
-   const u=t-t0,pk=pf==='window'?1:E(C((u-.12)/.42)),v=pf==='room'&&u<.5?morph(fullView(),winView(t),IO(u/.5)):pf==='pip'&&u<.45?morph(pipView(t),winView(t),IO(u/.45)):winView(t);
+   const u=t-t0,target=viewOf(form,t),pk=pf===form?1:E(C((u-.12)/.42));
+   const v=pf==='room'&&u<.5?morph(fullView(),target,IO(u/.5)):(pf&&pf!==form&&pf!=='room'&&u<.45)?morph(viewOf(pf,t),target,IO(u/.45)):target;
    const k=C(u/.32),from=pf==='room'&&k<1&&prevF?`<div class="k-full" style="z-index:71;opacity:${f3(1-k)}">${lookIn(v.box,v,MV.still(prevF,t))}</div>`:'';
-   const panel=`<div class="h-panel" style="left:${f1(P.x)}px;top:${f1(P.y)}px;width:${P.w}px;height:${P.h}px;border-radius:${P.r}px;opacity:${f3(pk)};transform:translateX(${f1((1-pk)*-90)}px)"><div style="position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(${f3(sc)})">${base(t)}</div></div>`;
+   const panel=`<div class="h-panel" style="left:${f1(P.x)}px;top:${f1(P.y)}px;width:${P.w}px;height:${P.h}px;border-radius:${P.r}px;opacity:${f3(pk)};transform:translateX(${f1((1-pk)*slideDir)}px)"><div style="position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(${f3(sc)})">${base(t)}</div></div>`;
    return `<div class="k-full">${stage({tone:'navy'})}</div><div class="k-full" style="background:radial-gradient(ellipse at 50% 50%,transparent 40%,#0008)"></div>${panel}<div class="k-full" style="z-index:70">${winHTML(t,v.box,{s:v.s,c:v.c})}</div>${from}`;
   };
  }
@@ -191,7 +201,7 @@ KIT.use=async (F,o)=>{
    if(s.scene!=='host')throw Error(`第 ${i+1} 镜：enter:'${ent[i]}' 只给 scene:'host'（回到她的房间）用`);
    const base=s.f,t0=s.t0,pf=prev.p.host,pfun=prev.f;
    s.f=ent[i]==='grow'?t=>{const u=t-t0;if(u>=.5||!pf)return base(t);
-     const e=IO(u/.5),from=pf==='window'?winView(t):pipView(t),v=morph(from,fullView(),e);
+     const e=IO(u/.5),from=viewOf(pf,t),v=morph(from,fullView(),e);
      return `<div class="k-full">${MV.still(pfun,t0-.01)}</div><div class="k-full" style="z-index:70">${lookIn(v.box,v,base(t),{ring:e<.85})}</div>`;}
     :t=>{const u=t-t0;if(u>=.42)return base(t);
      // 上一镜整张往下掉（带竖向运动模糊），她的房间一直在后面。里面那层裁到画面大小：舞台、原文页都比画面大，不裁就从上面露出来
@@ -216,5 +226,5 @@ const css=`.h-wall{position:absolute;box-shadow:14px 22px 40px rgba(0,0,0,.55),0
 .h-win.ring{box-shadow:0 0 0 4px #f4f1ea,0 24px 60px rgba(0,0,0,.75)}
 .h-panel{position:absolute;overflow:hidden;background:#0b1019;box-shadow:0 0 0 1.5px rgba(255,255,255,.16),0 30px 80px rgba(0,0,0,.8)}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-window.KIT_HOST={use,lookIn,HOST,roomSrc,cutSrc,headX,roomHTML,winHTML,morph,pipView,winView,fullView,PIP,WIN,PANEL,FACE,wallItem};
+window.KIT_HOST={use,lookIn,HOST,roomSrc,cutSrc,headX,roomHTML,winHTML,morph,viewOf,pipView,winView,splitView,boxView,fullView,PIP,WIN,PANEL,SPLIT,SPLIT_PANEL,BOX,HOST_FORMS,FACE,wallItem};
 })();

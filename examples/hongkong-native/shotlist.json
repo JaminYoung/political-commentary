@@ -1,0 +1,215 @@
+{
+  "region": "hongkong",
+  "lang": "yue",
+  "captionMode": "burned",
+  "overlays": "none",
+  "shots": [
+    {
+      "scene": "local-hero",
+      "until": "@b02",
+      "says": "钩子开场：先把为什么又押后的问题砸出来",
+      "claimIds": [
+        "c1"
+      ],
+      "sourceIds": [
+        "s1",
+        "s2"
+      ],
+      "headline": "又押後？",
+      "sub": "2024 垃圾徵費",
+      "img": "assets/img/hk-two.png",
+      "imgW": 2707,
+      "imgH": 1643,
+      "personX": 1300,
+      "personY": 100,
+      "personH": 930,
+      "rim": "#fff",
+      "fill": "#ffd60a",
+      "accent": "#ffffff",
+      "headlineSize": 205,
+      "subSize": 92,
+      "headlineX": 470,
+      "headlineY": 590,
+      "subRot": -3,
+      "burst": true,
+      "sticker": "?",
+      "shakeAt": "@b01:押後",
+      "bgC1": "#d63c12",
+      "bgC2": "#2a0c06",
+      "tone": "charcoal"
+    },
+    {
+      "scene": "footage",
+      "until": "@b03",
+      "says": "回到记者会现场全貌：交代五月尾宣布暂缓的真实场景",
+      "claimIds": [
+        "c1"
+      ],
+      "sourceIds": [
+        "s1",
+        "s2"
+      ],
+      "img": "assets/img/hk-clean.jpg",
+      "push": [
+        1.0,
+        1.09
+      ],
+      "focus": [
+        960,
+        440
+      ],
+      "tone": "charcoal"
+    },
+    {
+      "scene": "local-quote-card",
+      "until": "@b04",
+      "says": "官方原话归因：政府说社会准备未够、回收配套仍要加",
+      "claimIds": [
+        "c2"
+      ],
+      "sourceIds": [
+        "s1"
+      ],
+      "text": "社會準備未夠　回收配套仲要加",
+      "hl": "配套",
+      "who": "政府說法",
+      "img": "assets/img/hk-face.jpg",
+      "size": 112,
+      "tone": "charcoal"
+    },
+    {
+      "scene": "footage",
+      "until": "@b05",
+      "says": "紧接特写推进：配套不够确实不该硬推，但问题不只在这里",
+      "claimIds": [
+        "c2"
+      ],
+      "sourceIds": [
+        "s2"
+      ],
+      "img": "assets/img/hk-face.jpg",
+      "push": [
+        1.04,
+        1.14
+      ],
+      "focus": [
+        960,
+        400
+      ],
+      "tone": "charcoal"
+    },
+    {
+      "scene": "profile",
+      "until": "@b06",
+      "says": "摆出官方答问列出的既有宣传与配套投入清单，供观众对照",
+      "claimIds": [
+        "c3"
+      ],
+      "sourceIds": [
+        "s1"
+      ],
+      "name": "既有宣傳與配套",
+      "title": "2024-05-27 政府新聞公報答問",
+      "img": "assets/img/hk-officials-cut.png",
+      "facts": [
+        {
+          "text": "播放萬多次宣傳片、四千多張海報",
+          "at": "@b05:宣傳"
+        },
+        {
+          "text": "綠在區區由三十多間持續擴展",
+          "at": "@b05:準備"
+        }
+      ],
+      "tone": "navy"
+    },
+    {
+      "scene": "number",
+      "until": "@b07",
+      "says": "把最核心的追问具体化：投入那么多，哪些已做好、哪些未做好",
+      "claimIds": [
+        "c3"
+      ],
+      "sourceIds": [
+        "s1"
+      ],
+      "value": "4,000+",
+      "brow": "公報列出嘅海報與宣傳投入",
+      "en": "CAMPAIGN OUTPUTS VS RESULTS",
+      "sub": {
+        "label": "綠在區區",
+        "value": "30+ 間",
+        "at": "@b06:執好"
+      },
+      "tone": "navy"
+    },
+    {
+      "scene": "local-quote-card",
+      "until": "@b08",
+      "says": "记者追问问责时，政务司副司长回应局长已经尽心尽力",
+      "claimIds": [
+        "c4"
+      ],
+      "sourceIds": [
+        "s1"
+      ],
+      "text": "局長已經盡心盡力",
+      "hl": "盡心盡力",
+      "who": "政府回應",
+      "size": 132,
+      "tone": "charcoal"
+    },
+    {
+      "scene": "footage",
+      "until": "@b09",
+      "says": "尽力与交代是两回事：切回记者会现场定格追问",
+      "claimIds": [
+        "c5"
+      ],
+      "sourceIds": [
+        "s1",
+        "s2"
+      ],
+      "img": "assets/img/hk-clean.jpg",
+      "push": [
+        1.05,
+        1.14
+      ],
+      "focus": [
+        960,
+        380
+      ],
+      "tone": "charcoal"
+    },
+    {
+      "scene": "local-hero",
+      "says": "收尾落点：尽力是一回事，把可验证的数交代清楚是另一回事",
+      "claimIds": [
+        "c5"
+      ],
+      "sourceIds": [
+        "s1"
+      ],
+      "headline": "盡力≠交代",
+      "sub": "局方自己條數都要講清",
+      "img": "assets/img/hk-two.png",
+      "imgW": 2707,
+      "imgH": 1643,
+      "personX": 1380,
+      "personY": 120,
+      "personH": 930,
+      "rim": "#ffd60a",
+      "fill": "#ffd60a",
+      "accent": "#ffffff",
+      "headlineSize": 158,
+      "subSize": 78,
+      "headlineX": 500,
+      "headlineY": 520,
+      "burst": true,
+      "shakeAt": "@b09:講清楚",
+      "bgC1": "#c8231a",
+      "bgC2": "#2a0b02",
+      "tone": "charcoal"
+    }
+  ]
+}

@@ -21,7 +21,7 @@ const jobs = JSON.parse(fs.readFileSync(jobsPath, 'utf8')); const outDir = path.
 fs.mkdirSync(outDir, {recursive: true});
 const metaPath = path.join(outDir, 'news.json'); const out = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : {};
 const AD = /doubleclick|googlesyndication|googletagservices|iclick|adservice|adsystem|taboola|outbrain|criteo|pubmatic|rubicon|teads|innity|adnxs|smartadserver|onesignal|survey|admanager|prebid|consent|cookielaw|onetrust|privacy-mgmt|sp-prod|piano|tinypass/;
-const b = await chromium.launch();
+const b = await chromium.launch().catch(() => chromium.launch({channel: 'chrome'})).catch(() => chromium.launch({channel: 'msedge'}));
 const ctx = await b.newContext({viewport: {width: 1600, height: 1000}, deviceScaleFactor: 2, locale: 'en-US',
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'});
 await ctx.route('**/*', r => AD.test(new URL(r.request().url()).hostname) ? r.abort() : r.continue());

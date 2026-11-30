@@ -1,16 +1,27 @@
 node_modules/
 __pycache__/
 *.pyc
+.DS_Store
 scripts/local.json
 .env
 .env.*
 *.pem
 *.key
 credentials.json
-# 做片时的产物
+# 本机字体与做片时的渲染产物
+fonts/
+lib/
+timeline.json
 out/
 voice/
 sheets/
+captions.*.srt
+captions.*.vtt
+captions.json
+examples/*/assets/clips/
+examples/*/assets/kit/
+examples/taiwan-native/index.html
+examples/hongkong-native/index.html
 *.mp4
 *.webm
 *.m4a

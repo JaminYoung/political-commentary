@@ -22,37 +22,54 @@ K.politics.badges([
 K.politics.fiction(true,'虛構演繹 · 人物與情節均為虛構');
 
 await K.film([
- // 0 钩子：一句话把这个缺口摆出来
+ // 0 钩子开场：过海隧道现场占位 + 快速推进（≤8 秒过 V9）
+ {scene:'footage', until:'@b01:全城', says:'方案昨天公布，全城第一时间都在吵过海隧道到底收不收费', claimIds:['c1'], sourceIds:['s1'],
+  img:'assets/kit/ph/city.jpg', push:[1.0, 1.08], focus:[960, 480], tone:'navy'},
+
+ // 1 缺口定调：提了收费，没给价格
  {scene:'statement', until:'@b02', says:'方案提到收费，却没给费率和日期，这是全片要追问的缺口', claimIds:['c1'],
   lines:['提了收費','沒給價格'], brow:'某市 · 過海隧道', tone:'navy'},
 
- // 1 数字：提到了几次，给了几个数字
+ // 2 数字：提到了几次，给了几个数字
  {scene:'number', until:'@b03', says:'方案四次提到收费，但一个费率、一个起始日都没有', claimIds:['c1'],
   value:'0', brow:'方案給出的費率與起始日', en:'RATES OR START DATES',
   sub:{label:'提到「收費」', value:'4', at:'@b02:四次'}, tone:'navy'},
 
- // 2 账本：事实是科目怎么列，判断是"这意味着开关装好了"
- {scene:'verdict', until:'@b06', says:'账面上维护支出列在收费收入项下；把它读成开关已装好是判断', claimIds:['c2'], sourceIds:['s2'],
-  judgment:'開關裝在帳本裡', nature:'analysis',
-  support:['中期預算：維護支出列在收費收入項下','方案 4 次提到收費，0 個費率'],
-  tone:'navy'},
+ // 3 原文截图：主管部门答复另行公布
+ {scene:'article', until:'@b04', says:'主管部门只说另行公布，把原文摘录出来亮出缺口', claimIds:['c1'], sourceIds:['s1'],
+  img:'assets/kit/ph/news_a.jpg', hl:[[220,320,760,74]], zoom:'@b03:答复', hlAt:'@b03:另行', tone:'navy'},
 
- // 3 事件骨架：节点各挂各的 cue
- {scene:'event-timeline', until:'@b11', says:'这条线的节点：发布、记者会、议会要求、十二月的观察点', claimIds:['c1','c3'],
+ // 4 公文证据：中期预算说明把维护支出挂在收费收入下
+ {scene:'pol-evidence', until:'@b06', says:'中期预算说明里，维护支出列在收费收入项下，账面已留好接口', claimIds:['c2'], sourceIds:['s2'],
+  img:'assets/kit/ph/news_b.jpg', hlBox:[260,380,820,68], hlAt:'@b04:维护', badge:'帳本已掛收入項', tone:'navy'},
+
+ // 5 多份对照：一百四十七页里二十六次提隧道、四次提收费
+ {scene:'desk', until:'@b08', says:'把方案全文与预算说明摊在桌上对照，关键数字全在绕圈', claimIds:['c1'], sourceIds:['s1'],
+  items:[
+   {img:'assets/kit/ph/news_c.jpg', hl:[[180,260,680,68]]},
+   {img:'assets/kit/ph/news_d.jpg', at:'@b06:全文', hl:[[200,300,660,68]]},
+  ], read:{i:1, at:'@b07:出现'}, tone:'navy'},
+
+ // 6 记者会现场：分阶段推进与议会追问
+ {scene:'footage', until:'@b09', says:'十月记者会表态分阶段推进，现场交代各方的公开态度', claimIds:['c3'], sourceIds:['s1'],
+  img:'assets/kit/ph/stage.jpg', push:[1.0, 1.08], focus:[960, 440], tone:'charcoal'},
+
+ // 7 事件骨架：节点各挂各的 cue
+ {scene:'event-timeline', until:'@b11', says:'这条线的节点：发布、记者会、议会要求、十二月的观察点', claimIds:['c3'], sourceIds:['s1'],
   title:'怎麼走到今天', en:'HOW IT GOT HERE',
   events:[
-   {date:'2026-09-16', who:'主管部門', title:'發布方案：4 次提收費，0 個費率', at:'@b06'},
-   {date:'2026-10-02', who:'主管部門', title:'記者會：分階段推進', at:'@b08'},
-   {date:'2026-10-20', who:'議會交通委員會', title:'要求三個月內交出測算', at:'@b09'},
-   {date:'2026-12', who:'待觀察', title:'政策簡報會不會出現測算數字', at:'@b10', pending:true},
+   {date:'2026-09-16', who:'主管部門', title:'發布方案：4 次提收費，0 個費率', at:'@b09'},
+   {date:'2026-10-02', who:'主管部門', title:'記者會：分階段推進', at:'@b09:交出'},
+   {date:'2026-10-20', who:'議會交通委員會', title:'要求三個月內交出測算', at:'@b10'},
+   {date:'2026-12', who:'待觀察', title:'政策簡報會不會出現測算數字', at:'@b10:关键', pending:true},
   ]},
 
- // 4 判断落点：判断 + 证据 + 条件 + 观察点
- {scene:'verdict', says:'我的判断：这一轮不会立刻收费，但开关已经装好，十二月是观察点', claimIds:['c4'],
+ // 8 判断落点：判断 + 证据 + 条件 + 观察点
+ {scene:'verdict', says:'我的判断：这一轮不会立刻收费，但开关已经装好，十二月是观察点', claimIds:['c4'], sourceIds:['s2'],
   judgment:'這一輪不收，開關已經裝好', nature:'analysis', style:'objective',
-  support:['方案未列時間表','帳本已掛收入項','議會要求交測算'],
-  counter:{text:'若財政壓力緩解，測算可能繼續往後拖', at:'@b11'},
-  watch:{text:'十二月的政策簡報', at:'@b12'},
+  support:[{text:'方案未列時間表', at:'@b11'}, {text:'帳本已掛收入項', at:'@b11:开关'}],
+  counter:{text:'若財政壓力緩解，測算可能繼續往後拖', at:'@b12'},
+  watch:{text:'十二月的政策簡報', at:'@b12:简报'},
   tone:'navy'},
 ]);
 return K.go();

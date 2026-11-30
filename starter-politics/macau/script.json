@@ -1,0 +1,100 @@
+{
+  "region": "macau",
+  "lang": "yue",
+  "voice": "zh-HK-WanLungNeural",
+  "rate": "-4%",
+  "pre": 0.15,
+  "lines": [
+    {
+      "id": "b01",
+      "text": "澳門呢份新方案，街坊點解咁多疑問？",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 17,
+          "text": "澳門呢份新方案，街坊點解咁多疑問？"
+        }
+      ]
+    },
+    {
+      "id": "b02",
+      "text": "先睇返現場情況，社區配套同交通壓力其實一早浮現。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 13,
+          "text": "先睇返現場情況，社區配套同"
+        },
+        {
+          "start_char": 13,
+          "end_char": 24,
+          "text": "交通壓力其實一早浮現。"
+        }
+      ]
+    },
+    {
+      "id": "b03",
+      "text": "翻查政府公報原文，預算同時間表仲有幾個關鍵留白。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 12,
+          "text": "翻查政府公報原文，預算同"
+        },
+        {
+          "start_char": 12,
+          "end_char": 24,
+          "text": "時間表仲有幾個關鍵留白。"
+        }
+      ]
+    },
+    {
+      "id": "b04",
+      "text": "單係首期投入規模已經過億，每一筆點用都要講得清。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 13,
+          "text": "單係首期投入規模已經過億，"
+        },
+        {
+          "start_char": 13,
+          "end_char": 24,
+          "text": "每一筆點用都要講得清。"
+        }
+      ]
+    },
+    {
+      "id": "b05",
+      "text": "擺埋諮詢文件同各界意見一齊對比，分歧就一目了然。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 16,
+          "text": "擺埋諮詢文件同各界意見一齊對比，"
+        },
+        {
+          "start_char": 16,
+          "end_char": 24,
+          "text": "分歧就一目了然。"
+        }
+      ]
+    },
+    {
+      "id": "b06",
+      "text": "方向好唔好係一件事，落地交代清唔清楚先係關鍵。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 10,
+          "text": "方向好唔好係一件事，"
+        },
+        {
+          "start_char": 10,
+          "end_char": 23,
+          "text": "落地交代清唔清楚先係關鍵。"
+        }
+      ]
+    }
+  ]
+}

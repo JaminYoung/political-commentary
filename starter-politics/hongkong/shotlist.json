@@ -1,0 +1,125 @@
+{
+  "region": "hongkong",
+  "lang": "yue",
+  "captionMode": "burned",
+  "overlays": "none",
+  "shots": [
+    {
+      "scene": "local-hero",
+      "until": "@b02",
+      "says": "钩子开场：先立起核心疑问，为什么又押后",
+      "headline": "又押後？",
+      "sub": "講咗咁耐",
+      "img": "assets/kit/ph/person.png",
+      "imgW": 900,
+      "imgH": 1000,
+      "personX": 1340,
+      "personY": 110,
+      "personH": 920,
+      "rim": "#fff",
+      "fill": "#ffd60a",
+      "accent": "#ffffff",
+      "headlineSize": 200,
+      "subSize": 96,
+      "headlineX": 480,
+      "headlineY": 580,
+      "subRot": -3,
+      "burst": true,
+      "sticker": "?",
+      "shakeAt": "@b01:押後",
+      "bgC1": "#d63c12",
+      "bgC2": "#2a0c06",
+      "tone": "charcoal"
+    },
+    {
+      "scene": "footage",
+      "until": "@b03",
+      "says": "现场画面占位：交片前换成真实记者会/现场实拍或新闻图",
+      "img": "assets/kit/ph/stage.jpg",
+      "push": [
+        1.0,
+        1.08
+      ],
+      "focus": [
+        960,
+        460
+      ],
+      "tone": "charcoal"
+    },
+    {
+      "scene": "article",
+      "until": "@b04",
+      "says": "公报原文截图占位：推镜并用荧光笔刷黄关键一句",
+      "img": "assets/kit/ph/news_a.jpg",
+      "hl": [
+        [
+          220,
+          320,
+          760,
+          74
+        ]
+      ],
+      "zoom": "@b03:社會",
+      "hlAt": "@b03:配套",
+      "tone": "navy"
+    },
+    {
+      "scene": "number",
+      "until": "@b05",
+      "says": "核心规模数据：把影响面和拖延时间量化摆出来",
+      "value": "200萬+",
+      "brow": "全港受影響住戶",
+      "en": "AFFECTED HOUSEHOLDS",
+      "sub": {
+        "label": "宣傳期長達",
+        "value": "3 年",
+        "at": "@b04:三年"
+      },
+      "tone": "navy"
+    },
+    {
+      "scene": "desk",
+      "until": "@b06",
+      "says": "多份文件对照：立法会文件与传媒报道并排翻阅",
+      "items": [
+        {
+          "img": "assets/kit/ph/news_b.jpg",
+          "hl": [
+            [
+              180,
+              260,
+              680,
+              68
+            ]
+          ]
+        },
+        {
+          "img": "assets/kit/ph/news_c.jpg",
+          "at": "@b05:傳媒",
+          "hl": [
+            [
+              200,
+              300,
+              660,
+              68
+            ]
+          ]
+        }
+      ],
+      "read": {
+        "i": 1,
+        "at": "@b05:一早"
+      },
+      "tone": "navy"
+    },
+    {
+      "scene": "local-quote-card",
+      "says": "收尾落点：尽力是一回事，交代清楚是另一回事",
+      "text": "盡力係一回事　交代係另一回事",
+      "hl": "交代",
+      "who": "核心追問",
+      "size": 106,
+      "tone": "charcoal"
+    }
+  ]
+}

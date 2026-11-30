@@ -31,6 +31,19 @@ const REGIONS={
  },
  hongkong:{
   name:'hongkong',
+  defaultLang:'yue',
+  fontFamily:'NotoHKH',
+  fontStack:"NotoHKH,'Noto Sans HK','Microsoft JhengHei','PingFang HK',Mi,MiSans,sans-serif",
+  uiStack:"NotoHKB,'Noto Sans HK','Microsoft JhengHei','PingFang HK',Mi,MiSans,sans-serif",
+  numStack:"Num,'Bebas Neue',Bahnschrift,Impact,sans-serif",
+  voice:{male:'zh-HK-WanLungNeural',female:'zh-HK-HiuMaanNeural',rate:'-4%'},
+  words:{视频:'影片',信息:'資訊',软件:'軟件',网络:'網絡',质量:'質素',出租车:'的士',
+        自行车:'單車',土豆:'薯仔',项目:'項目',数据:'數據',打印:'列印',屏幕:'螢幕'},
+  subMax:18,
+ },
+ macau:{
+  name:'macau',
+  defaultLang:'yue',
   fontFamily:'NotoHKH',
   fontStack:"NotoHKH,'Noto Sans HK','Microsoft JhengHei','PingFang HK',Mi,MiSans,sans-serif",
   uiStack:"NotoHKB,'Noto Sans HK','Microsoft JhengHei','PingFang HK',Mi,MiSans,sans-serif",
@@ -71,16 +84,20 @@ function regional(region,opts={}){
  if(!R)throw Error(`K.regional：只有 ${Object.keys(REGIONS).join(' / ')}，现在是 '${region}'`);
  const KIT=window.KIT;
  if(!KIT)throw Error('K.regional：window.KIT 还没准备好（regional.js 要在 kit.js 之后加载）');
- injectFaces();
- CUR={...R,...opts,region};
- // 巨字/中文大字换成本地字体栈；数字保持 Bebas（拉丁字形，两岸三地一样）
- // 字体栈里把 NotoTCH/NotoHKH 排第一，同时保留 MiSans 作为缺字兜底。
- KIT.FAM.han=R.fontStack;
- KIT.FAM.ui=R.uiStack??R.fontStack;
+ const lang=opts.lang??R.defaultLang??(region==='taiwan'?'zh-TW':'yue');
+ const isSC=lang==='zh-CN';
+ if(!isSC)injectFaces();
+ CUR={...R,...opts,region,lang,simplified:isSC};
+ // 普通话简体版（lang:'zh-CN'）：保留上游简体粗体栈（NotoHKH/NotoTCH 缺简体字形，硬套会混排）
+ // 繁体/粤语版：巨字/中文大字换成 NotoTCH / NotoHKH 900，数字保持 Bebas
+ if(!isSC){
+  KIT.FAM.han=R.fontStack;
+  KIT.FAM.ui=R.uiStack??R.fontStack;
+ }
  KIT.FAM.num=R.numStack;
  // 字体要**加载完**再排字：模板里量字宽用的是 measureText，字体没到会按 fallback 量，布局全偏。
- // 这里返回一个 Promise，film.js 里 await K.regional(...) 即可。
- return document.fonts.ready.then(()=>KIT);
+ const loads=isSC?[]:[document.fonts.load(`900 60px ${R.fontFamily}`).catch(()=>{})];
+ return Promise.all(loads).then(()=>document.fonts.ready).then(()=>KIT);
 }
 regional.current=()=>CUR;
 // 带字重的 font 简写：模板里写 font:${size}px ${FAM.han} 会落回 400，巨字要用 900
@@ -98,7 +115,7 @@ regional.voice=(opts={})=>{
 };
 // 字幕/文案用词替换（只换口语词，不碰专有名词和原话）
 regional.words=(text)=>{
- if(!CUR)return text;
+ if(!CUR||CUR.simplified)return String(text);
  let out=String(text);
  for(const [a,b] of Object.entries(CUR.words))out=out.split(a).join(b);
  return out;

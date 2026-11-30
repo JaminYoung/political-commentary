@@ -1,16 +1,18 @@
 {
- "config": {
-  "region": "taiwan",
-  "stance": "neutral",
-  "styles": ["traffic"],
-  "emotion": 2,
-  "profanity": "none",
-  "content_mode": "factual",
-  "language": "zh-TW",
-  "duration_seconds": 60,
-  "as_of": "2026-11-06T16:00:00+08:00",
-  "note": "起点模板：换成你自己的真实材料。overlays:none（private-study），出处只留在这份文件里。"
- },
- "sources": [],
- "claims": []
+  "config": {
+    "region": "taiwan",
+    "lang": "zh-TW",
+    "stance": "neutral",
+    "styles": [
+      "traffic"
+    ],
+    "emotion": 2,
+    "profanity": "none",
+    "content_mode": "factual",
+    "overlays": "none",
+    "as_of": "2026-11-06T16:00:00+08:00",
+    "note": "起点模板：交片前请把 sources、claims 和 assets/kit/ph/ 占位图全部换成真实材料。"
+  },
+  "sources": [],
+  "claims": []
 }

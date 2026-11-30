@@ -37,21 +37,18 @@
 
 **自查**：缩到 320×180 还能一眼读懂主体和标题。
 
-## 三、字幕：默认不烧进画面
+## 三、字幕：同源断句（`burned` 默认 / `sidecar` 可选）
 
-**默认 `caption_mode:'sidecar'`** —— 影片不带烧录字幕，字幕是独立文件：
+- **`shotlist.json` 默认 `captionMode: "burned"`** —— `film_base.js` 已支持读取 `script.json` 里的 `caption_segments`，烧录硬字幕与 `export_captions.py` 导出的 SRT/VTT 使用完全同一份断句（`film.taiwan.css` / `film.hongkong.css` / `film.zh-CN.css`）。
+- **需要独立外挂字幕时**：在 `shotlist.json` 写 `"captionMode": "sidecar"`（或旧版 `film.js` 传 `captionMode: 'sidecar'`），即可导出不烧字幕的 `final_clean_720.mp4` + 独立 SRT/VTT：
 
 | 交付 | 内容 |
 |---|---|
-| `final_clean_720.mp4` | 完整画面 + 声音，**没有**完整口播烧录字幕 |
+| `final_burned_720.mp4` / `final_clean_720.mp4` | 默认 `burned` 烧录同源硬字幕；`sidecar` 模式输出无字幕 clean 版 |
 | `captions.zh-TW.srt` / `.vtt` | 按完整短语断句的字幕，平台 CC 上传 / Web `<track>` 用 |
-| `review-player.html` | `<video>` + `<track kind=captions>` + CC 开关，本地 HTTP 打开验"关掉字幕画面里也没字" |
+| `review-player.html` | `<video>` + `<track kind=captions>` + CC 开关，本地 HTTP 打开验 `sidecar` 模式 |
 
 **YouTube 等平台的 CC 要单独上传 SRT/VTT**；不承诺 MP4 里的字幕轨会被平台自动读取。
-
-`caption_mode:'burned'` 是**legacy 备用**，只在"就是要硬字幕"时用。**它目前不读 `caption_segments`**——仍走 `film_base.js` 的 `chunksOf`（按标点 + 字数切），字号仍是旧的 80px，和 sidecar 的 SRT/VTT 断句不一致。要两边一致，得先把 `chunksOf` 改成读 `caption_segments`；本版没做，所以 burned 只当作"临时看片"用，不当正式交付。
-
-用户这轮主要交付的是 sidecar，不需要再生成长 burned 片。
 
 **花字 ≠ 字幕。** `.k-num`、`local-hero` 的 `headline` 这些是画面内容（强调点），不归 caption track 管；CC 关掉它们也不该消失。反过来说，不能把整段旁白都做成巨字——那样 CC 关了画面里还全是字。
 

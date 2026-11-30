@@ -1,0 +1,16 @@
+/* 普通话简体版时政评论：电视新闻感硬字幕（粗体 + 黑描边 + paint-order） */
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:#06070a;
+  font-family:Shu,'Alimama ShuHeiTi','Noto Sans SC','PingFang SC','Microsoft YaHei',Mi,sans-serif;color:#fff}
+#stage *{box-sizing:border-box}
+.L{position:absolute}
+.full{position:absolute;inset:0}
+
+.sub{position:absolute;left:0;right:0;bottom:42px;z-index:90;text-align:center;
+  font-family:Shu,'Alimama ShuHeiTi','Noto Sans SC','PingFang SC','Microsoft YaHei',Mi,sans-serif;
+  font-weight:900;font-size:78px;line-height:1.18;letter-spacing:1px;color:#fff;
+  -webkit-text-stroke:7px #000;paint-order:stroke fill;
+  text-shadow:4px 4px 0 #000;padding:0 60px}
+.sub b{color:#ffd60a;-webkit-text-stroke:7px #000;paint-order:stroke fill}
+.sub .lat{font-family:Mont,Montserrat,sans-serif;font-style:normal;font-weight:700;font-size:.92em;letter-spacing:0;margin:0 .06em}
+.sub.two{font-size:70px}

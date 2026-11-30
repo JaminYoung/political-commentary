@@ -94,7 +94,7 @@ K.scene('stance-matrix',{
   sides:"[{name:'市議會交通委員會', short:'交通委員會', tag:'立法機關', color:'amber', view:'一句观点', basis:'依据：哪份文件、哪次发言', at:'@b05:委員會'}]：2–4 方，at 念到谁就亮谁；名字太长就写 short（卡上显示 short，name 留出处清单和首次全称）",
   quote:'true = 观点是原话摘录（会加引号，角标按原话）',note:'底下一条小字说明（可省）',tone:"底色（默认 navy）"},
  defaults:{tone:'navy'},minDur:2.4,
- beats:p=>A(p.sides).length,
+ beats:p=>A(p.sides).filter(x=>x&&x.at!=null).length,
  check(p,c){
   const ss=A(p.sides);
   if(ss.length<2)c.warn(`${c.tag}只有 ${ss.length} 方：立场对照至少两方，一方用 quote`);
@@ -145,7 +145,7 @@ K.scene('event-timeline',{
  help:{events:"[{date:'2026-09-16',title:'行政長官發表施政報告',who:'特區政府',at:'@b03',pending:false}]：2–5 个，按时间排",
   title:'左上角眉题（可省）',en:'眉题英文小字（可省）',axis:'轴上的小字（默认什么都不写）',tone:"底色（默认 navy）"},
  defaults:{tone:'navy'},minDur:2.4,
- beats:p=>A(p.events).length,
+ beats:p=>A(p.events).filter(x=>x&&x.at!=null).length,
  check(p,c){
   const es=A(p.events);
   if(es.length<2)c.warn(`${c.tag}只有 ${es.length} 个节点：时间线至少两个，一个用 statement`);
@@ -210,7 +210,7 @@ K.scene('verdict',{
   style:"'objective' / 'traffic' / 'outrage' / 'adversarial'：影响大小和强调（默认 objective）",tone:"底色（默认 navy）"},
  defaults:{tone:'navy',style:'objective'},minDur:2.6,
  // 落点数：证据 + 条件 + 观察点（agent 侧只用来判断"这一镜够不够长"，实际时刻在 make 里解析）
- beats:p=>A(p.support).length+(p.counter?1:0)+(p.watch?1:0),
+ beats:p=>A(p.support).filter(x=>x&&typeof x==="object"&&x.at!=null).length+(p.counter&&typeof p.counter==="object"&&p.counter.at!=null?1:0)+(p.watch&&typeof p.watch==="object"&&p.watch.at!=null?1:0),
  check(p,c){
   if(String(p.judgment).length>24)c.warn(`${c.tag}判断 ${String(p.judgment).length} 字：一句判断压到 20 字以内，长的拆到取证那几镜`);
   const sp=A(p.support);if(!sp.length)c.warn(`${c.tag}没有 support：verdict 要给支撑判断的证据，光有判断就是喊口号`);

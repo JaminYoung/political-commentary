@@ -30,39 +30,45 @@ SP = Path(sys.argv[1]).resolve(); D = SP.parent
 S = json.loads(SP.read_text('utf-8'))
 REDO, ASR = '--redo' in sys.argv, '--asr' in sys.argv
 
-# ---------- 地区感知的音色 ----------
-# script.json 里可以写 "region": "taiwan" / "hongkong"，也可以只写 "voice"。
-# 优先用显式 voice；没写 voice 但有 region 时用该地区的默认男声。
-# **拒绝错配**：region=hongkong 却给了 zh-CN / zh-TW 音色 → 直接报错，不静默生成普通话配音。
-REGION_DEFAULT = {
-    'taiwan': 'zh-TW-YunJheNeural',
-    'hongkong': 'zh-HK-WanLungNeural',
+# ---------- 地区与旁白语言解耦（和 preflight.mjs 对齐） ----------
+# region（议题/视觉地区）：taiwan / hongkong / macau / general
+# lang（旁白语言）：zh-TW（台湾国语）/ yue（粤语）/ zh-CN（普通话）
+# 港澳议题默认粤语（yue），显式写 "lang": "zh-CN" 可做普通话版（给内地平台）。
+REGION_LANG = {'taiwan': 'zh-TW', 'hongkong': 'yue', 'macau': 'yue', 'general': 'zh-CN'}
+LANG_DEFAULT = {
+    'zh-TW': 'zh-TW-YunJheNeural',
+    'yue': 'zh-HK-WanLungNeural',
+    'zh-CN': 'zh-CN-YunxiNeural',
 }
-REGION_PREFIX = {'taiwan': 'zh-TW-', 'hongkong': 'zh-HK-'}
+LANG_PREFIX = {'zh-TW': 'zh-TW-', 'yue': 'zh-HK-', 'zh-CN': 'zh-CN-'}
 
 REGION = S.get('region')
+LANG = S.get('lang')
 VOICE = S.get('voice')
 RATE = S.get('rate', '+0%')
 
-if REGION and REGION not in REGION_DEFAULT:
-    print(f'script.json 的 region 只能是 {list(REGION_DEFAULT)}，现在是 {REGION!r}')
+if REGION and REGION not in REGION_LANG:
+    print(f'script.json 的 region 只能是 {list(REGION_LANG)}，现在是 {REGION!r}')
+    sys.exit(1)
+if LANG and LANG not in LANG_DEFAULT:
+    print(f'script.json 的 lang 只能是 {list(LANG_DEFAULT)}，现在是 {LANG!r}')
     sys.exit(1)
 
-if REGION and not VOICE:
-    VOICE = REGION_DEFAULT[REGION]
-    print(f'region={REGION} 没写 voice，用默认音色 {VOICE}')
+RESOLVED_LANG = LANG or (REGION_LANG[REGION] if REGION else None)
+
+if RESOLVED_LANG and not VOICE:
+    VOICE = LANG_DEFAULT[RESOLVED_LANG]
+    print(f'lang={RESOLVED_LANG}（region={REGION or "—"}）没写 voice，用默认音色 {VOICE}')
 
 if not VOICE:
     VOICE = 'zh-CN-YunxiNeural'
 
-# 错配检查：香港片不许用 zh-CN / zh-TW；台湾片不许用 zh-CN / zh-HK
-if REGION:
-    want = REGION_PREFIX[REGION]
+# 错配检查：按解析后的 lang 校验音色前缀，不再把“港澳议题普通话版”当错误拦住
+if RESOLVED_LANG:
+    want = LANG_PREFIX[RESOLVED_LANG]
     if not VOICE.startswith(want):
-        other = {'taiwan': '（不能用普通话或粤语音色读台湾国语稿）',
-                 'hongkong': '（不能用普通话或台湾国语读粤语稿——那是另一种语言，不是口音差异）'}[REGION]
-        print(f'音色错配：region={REGION} 要求 {want}* 的音色，现在是 {VOICE}{other}')
-        print(f'  该地区的默认音色是 {REGION_DEFAULT[REGION]}；确定要用别的，就改 script.json 的 voice。')
+        print(f'音色错配：lang={RESOLVED_LANG}（region={REGION or "—"}）要求 {want}* 的音色，现在是 {VOICE}')
+        print(f'  默认音色是 {LANG_DEFAULT[RESOLVED_LANG]}；要做普通话版就在 script.json 写 "lang": "zh-CN"。')
         sys.exit(1)
 
 (D / 'voice').mkdir(exist_ok=True)

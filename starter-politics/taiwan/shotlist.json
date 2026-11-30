@@ -1,0 +1,125 @@
+{
+  "region": "taiwan",
+  "lang": "zh-TW",
+  "captionMode": "burned",
+  "overlays": "none",
+  "shots": [
+    {
+      "scene": "local-hero",
+      "until": "@b02",
+      "says": "钩子开场：先抛问句，一句话就能洗版吗",
+      "headline": "一句話洗版？",
+      "sub": "政見呢？",
+      "img": "assets/kit/ph/person.png",
+      "imgW": 900,
+      "imgH": 1000,
+      "personX": 1340,
+      "personY": 110,
+      "personH": 920,
+      "rim": "#fff",
+      "fill": "#ffffff",
+      "accent": "#ffd60a",
+      "headlineSize": 148,
+      "subSize": 88,
+      "headlineX": 510,
+      "headlineY": 540,
+      "subRot": -2.5,
+      "burst": true,
+      "sticker": "?",
+      "shakeAt": "@b01:洗版",
+      "bgC1": "#c8231a",
+      "bgC2": "#3a0b02",
+      "tone": "charcoal"
+    },
+    {
+      "scene": "footage",
+      "until": "@b03",
+      "says": "辩论现场实拍占位：交片前换成真实辩论片段或现场新闻图",
+      "img": "assets/kit/ph/stage.jpg",
+      "push": [
+        1.0,
+        1.09
+      ],
+      "focus": [
+        960,
+        440
+      ],
+      "tone": "charcoal"
+    },
+    {
+      "scene": "article",
+      "until": "@b04",
+      "says": "政见公报原文占位：拉近高亮关键段落",
+      "img": "assets/kit/ph/news_a.jpg",
+      "hl": [
+        [
+          220,
+          320,
+          760,
+          74
+        ]
+      ],
+      "zoom": "@b03:政見",
+      "hlAt": "@b03:細節",
+      "tone": "navy"
+    },
+    {
+      "scene": "number",
+      "until": "@b05",
+      "says": "检验门槛：用三道标准收束拆招框架",
+      "value": "3 關",
+      "brow": "檢驗重大政見的底線",
+      "en": "THREE REALITY CHECKS",
+      "sub": {
+        "label": "檢驗核心",
+        "value": "預算·期程",
+        "at": "@b04:財源"
+      },
+      "tone": "navy"
+    },
+    {
+      "scene": "desk",
+      "until": "@b06",
+      "says": "多份纪录并排：发言纪录与媒体查核对照",
+      "items": [
+        {
+          "img": "assets/kit/ph/news_b.jpg",
+          "hl": [
+            [
+              180,
+              260,
+              680,
+              68
+            ]
+          ]
+        },
+        {
+          "img": "assets/kit/ph/news_c.jpg",
+          "at": "@b05:媒體",
+          "hl": [
+            [
+              200,
+              300,
+              660,
+              68
+            ]
+          ]
+        }
+      ],
+      "read": {
+        "i": 1,
+        "at": "@b05:落差"
+      },
+      "tone": "navy"
+    },
+    {
+      "scene": "local-quote-card",
+      "says": "收尾落点：声量不等于市政能力",
+      "text": "好聽不等於做得到",
+      "hl": "做得到",
+      "who": "檢驗底線",
+      "size": 124,
+      "tone": "charcoal"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "region": "macau",
+  "lang": "yue",
+  "captionMode": "burned",
+  "overlays": "none",
+  "shots": [
+    {
+      "scene": "local-hero",
+      "until": "@b02",
+      "says": "钩子开场：直接抛出澳门街坊最关心的核心疑问",
+      "headline": "方案點落地？",
+      "sub": "街坊最關心",
+      "img": "assets/kit/ph/person.png",
+      "imgW": 900,
+      "imgH": 1000,
+      "personX": 1340,
+      "personY": 110,
+      "personH": 920,
+      "rim": "#fff",
+      "fill": "#ffd60a",
+      "accent": "#ffffff",
+      "headlineSize": 146,
+      "subSize": 88,
+      "headlineX": 520,
+      "headlineY": 560,
+      "subRot": -3,
+      "burst": true,
+      "sticker": "?",
+      "shakeAt": "@b01:疑問",
+      "bgC1": "#0f6e56",
+      "bgC2": "#08241d",
+      "tone": "charcoal"
+    },
+    {
+      "scene": "footage",
+      "until": "@b03",
+      "says": "现场画面占位：交片前换成澳门社区或发布会实拍图",
+      "img": "assets/kit/ph/city.jpg",
+      "push": [
+        1.0,
+        1.08
+      ],
+      "focus": [
+        960,
+        480
+      ],
+      "tone": "charcoal"
+    },
+    {
+      "scene": "article",
+      "until": "@b04",
+      "says": "政府公报原文占位：推镜刷黄关键留白处",
+      "img": "assets/kit/ph/news_a.jpg",
+      "hl": [
+        [
+          220,
+          320,
+          760,
+          74
+        ]
+      ],
+      "zoom": "@b03:公報",
+      "hlAt": "@b03:留白",
+      "tone": "navy"
+    },
+    {
+      "scene": "number",
+      "until": "@b05",
+      "says": "预算规模：把首期投入数字清晰摆出来",
+      "value": "1 億+",
+      "brow": "首期預算投入規模",
+      "en": "INITIAL BUDGET SCALE",
+      "sub": {
+        "label": "核心要求",
+        "value": "帳目透明",
+        "at": "@b04:講得清"
+      },
+      "tone": "navy"
+    },
+    {
+      "scene": "desk",
+      "until": "@b06",
+      "says": "文件对照：咨询文本与各界意见并排检视",
+      "items": [
+        {
+          "img": "assets/kit/ph/news_b.jpg",
+          "hl": [
+            [
+              180,
+              260,
+              680,
+              68
+            ]
+          ]
+        },
+        {
+          "img": "assets/kit/ph/news_c.jpg",
+          "at": "@b05:各界",
+          "hl": [
+            [
+              200,
+              300,
+              660,
+              68
+            ]
+          ]
+        }
+      ],
+      "read": {
+        "i": 1,
+        "at": "@b05:分歧"
+      },
+      "tone": "navy"
+    },
+    {
+      "scene": "local-quote-card",
+      "says": "收尾落点：方向好不好是一回事，落地交代清不清楚才是关键",
+      "text": "方向好 ≠ 落地清",
+      "hl": "落地清",
+      "who": "核心追問",
+      "size": 124,
+      "tone": "charcoal"
+    }
+  ]
+}

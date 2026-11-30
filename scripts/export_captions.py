@@ -22,7 +22,8 @@
 import json, re, sys
 from pathlib import Path
 
-LANG_DEFAULT = {'taiwan': 'zh-TW', 'hongkong': 'zh-HK'}
+LANG_DEFAULT = {'taiwan': 'zh-TW', 'hongkong': 'zh-HK', 'macau': 'zh-HK'}
+SCRIPT_LANG_MAP = {'zh-TW': 'zh-TW', 'yue': 'zh-HK', 'zh-HK': 'zh-HK', 'zh-CN': 'zh-CN'}
 SPLIT_AFTER = '，、；：？！,;:?!'
 MAX_CHARS = 18
 MIN_DUR = 0.7
@@ -183,7 +184,7 @@ def main():
     for i, a in enumerate(sys.argv):
         if a == '--lang' and i + 1 < len(sys.argv):
             lang = sys.argv[i + 1]
-    lang = lang or LANG_DEFAULT.get(S.get('region', ''), 'zh-CN')
+    lang = lang or SCRIPT_LANG_MAP.get(S.get('lang', '')) or LANG_DEFAULT.get(S.get('region', ''), 'zh-CN')
 
     errors, warns, cues = [], [], []
     review_needed = []

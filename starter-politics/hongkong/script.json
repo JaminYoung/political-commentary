@@ -1,11 +1,95 @@
 {
+  "region": "hongkong",
+  "lang": "yue",
   "voice": "zh-HK-WanLungNeural",
   "rate": "-4%",
   "pre": 0.15,
   "lines": [
-    {"id": "b01", "text": "講咗咁耐，點解又押後？"},
-    {"id": "b02", "text": "政府話，社會準備未夠，回收配套仲要加。"},
-    {"id": "b03", "text": "但係，街坊最想知嘅係：之前啲準備做成點？"},
-    {"id": "b04", "text": "盡力係一回事，交代清楚係另一回事。"}
+    {
+      "id": "b01",
+      "text": "講咗咁耐，點解又押後？",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 11,
+          "text": "講咗咁耐，點解又押後？"
+        }
+      ]
+    },
+    {
+      "id": "b02",
+      "text": "現場睇返，原定八月一號推行嘅政策，五月尾突然喊停。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 17,
+          "text": "現場睇返，原定八月一號推行嘅政策，"
+        },
+        {
+          "start_char": 17,
+          "end_char": 25,
+          "text": "五月尾突然喊停。"
+        }
+      ]
+    },
+    {
+      "id": "b03",
+      "text": "公報寫得好清楚，話社會準備未夠，回收配套仲要加。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 16,
+          "text": "公報寫得好清楚，話社會準備未夠，"
+        },
+        {
+          "start_char": 16,
+          "end_char": 24,
+          "text": "回收配套仲要加。"
+        }
+      ]
+    },
+    {
+      "id": "b04",
+      "text": "全港二百幾萬戶，宣傳期拖足三年，點解臨門先話唔夠？",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 16,
+          "text": "全港二百幾萬戶，宣傳期拖足三年，"
+        },
+        {
+          "start_char": 16,
+          "end_char": 25,
+          "text": "點解臨門先話唔夠？"
+        }
+      ]
+    },
+    {
+      "id": "b05",
+      "text": "睇返幾份立法會文件同傳媒跟進，問題其實一早擺喺檯面。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 15,
+          "text": "睇返幾份立法會文件同傳媒跟進，"
+        },
+        {
+          "start_char": 15,
+          "end_char": 26,
+          "text": "問題其實一早擺喺檯面。"
+        }
+      ]
+    },
+    {
+      "id": "b06",
+      "text": "盡力係一回事，交代清楚係另一回事。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 17,
+          "text": "盡力係一回事，交代清楚係另一回事。"
+        }
+      ]
+    }
   ]
 }

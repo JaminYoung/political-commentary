@@ -32,6 +32,14 @@ function loadPlaywright() {
   throw new Error('找不到 playwright：npm i playwright，或在 scripts/local.json 写 playwright_from 指向装了它的 package.json');
 }
 const {chromium} = loadPlaywright();
+// 浏览器：Playwright 自带的 Chromium → 本机 Chrome（macOS 常见）→ 本机 Edge（Windows 常见）。都没有就报第一条错误。
+async function launch(opt) {
+  try { return await chromium.launch(opt); }
+  catch (e) {
+    for (const channel of ['chrome', 'msedge']) { try { return await chromium.launch({...opt, channel}); } catch {} }
+    throw new Error(e.message.split('\n')[0] + '\n没有可用的浏览器：在 skill 目录跑 npx playwright install chromium（或装 Google Chrome）');
+  }
+}
 let LOCAL = {}; try { LOCAL = JSON.parse(fsSync.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'local.json'), 'utf8')); } catch {}
 const FF = process.env.FFMPEG ?? LOCAL.ffmpeg ?? 'ffmpeg';
 const here = path.resolve(arg('--dir') ?? '.'), PAGE = arg('--page') ?? 'index.html';
@@ -71,7 +79,7 @@ if (!worker) {
 }
 async function page() {
   const opt = {args: ['--force-color-profile=srgb', '--disable-lcd-text']};
-  let b; try { b = await chromium.launch(opt); } catch (e) { b = await chromium.launch({...opt, channel: 'msedge'}).catch(() => { throw e; }); }
+  const b = await launch(opt);
   const p = await b.newPage({viewport: {width: Wd, height: H}}); const errs = [], warns = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); else if (m.type() === 'warning' && /^\[(moves|kit)\]/.test(m.text())) warns.push(m.text()); });
@@ -98,7 +106,7 @@ if (arg('--stills')) {
 // film.js 里写：window.COVER = <K.cover({...}) 的返回值>；或 K.coverHTML(...)。
 if (has('--cover')) {
   const CH = Number(arg('--cover-h') ?? 720), CW = Math.round(CH * 16 / 9);
-  const b = await chromium.launch({args: ['--force-color-profile=srgb', '--disable-lcd-text']});
+  const b = await launch({args: ['--force-color-profile=srgb', '--disable-lcd-text']});
   // deviceScaleFactor 固定 1：输出像素必须等于 --cover-h 声明的尺寸。
   // 以前用 2 是为了"更清晰"，结果 cover_1280.jpg 实际是 2560×1440——文件名骗人。
   const ctx = await b.newContext({viewport: {width: CW, height: CH}, deviceScaleFactor: 1});
@@ -167,6 +175,16 @@ if (has('--check')) {
       : `虚构标记：全片常驻「${r.fiction.text}」${r.fiction.missing?.length ? `，但有 ${r.fiction.missing.length} 处缺` : '，每一镜都验过'}`);  console.log('镜  时间            时长   场景        接法       says');
   for (const s of r.shots) console.log(`${String(s.i + 1).padStart(2)}  ${s.t0.toFixed(1).padStart(5)}–${s.t1.toFixed(1).padEnd(6)} ${(s.t1 - s.t0).toFixed(1).padStart(4)}s  ${s.scene.padEnd(10)} ${s.enter.padEnd(10)} ${s.says || '（没写）'}`);
   console.log(r.warns.length ? `\n要看一眼（${r.warns.length} 条）：\n- ` + r.warns.join('\n- ') : '\n没有要提醒的。');
+  // 时政片的画面配额（kit.js quota()）：没过就是错误，执行模型必须先改镜头表再往下走
+  if (r.quota) {
+    const m = r.quota.metrics, ok = !r.quota.fails.length;
+    console.log(`\n画面配额（politics）：${ok ? '全部通过' : `${r.quota.fails.length} 条没过`}`);
+    console.log(`  镜头 ${m.shots}（素材镜 ${m.body}）· 真素材 ${m.realPct}%（≥40）· 字卡 ${m.textPct}%（≤35）· 平均 ${m.interval} 秒一个落点（≤3.5）· 场景 ${m.kinds} 种（≥${m.needKinds}）· 同场景最多连 ${m.maxSameRun}（≤2）· local-hero ${m.localHero}（≤2）· 原话卡 ${m.quoteCards}（≤3）`
+      + (m.hostPct != null ? ` · 主持人出现 ${m.hostPct}%（全屏 ${m.hostFullPct}%）` : ''));
+    if (m.placeholders) console.log(`  占位图：${m.placeholders} 镜还在用 assets/kit/ph/（可以先排版，交片前必须全部换成真素材，preflight delivery 会拦）`);
+    for (const f of r.quota.fails) console.log(`  ✗ [${f.code}] ${f.msg}`);
+    if (!ok && POLICY === 'politics') { console.log('\n画面配额没过：先改镜头表（shotlist.json / film.js）再渲染。配方见 references/politics-recipes.md'); process.exit(1); }
+  }
   console.log('过了不等于好看：再跑 --sheet 看图。');
   process.exit(errs.length ? 2 : 0);
 }

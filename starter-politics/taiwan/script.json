@@ -1,12 +1,100 @@
 {
+  "region": "taiwan",
+  "lang": "zh-TW",
   "voice": "zh-TW-YunJheNeural",
   "rate": "-4%",
   "pre": 0.15,
   "lines": [
-    {"id": "b01", "text": "台北市長辯論，一句話就能洗版？"},
-    {"id": "b02", "text": "欸，問題來了：這兩句確實好剪，但選民要看的是政見怎麼做。"},
-    {"id": "b03", "text": "聽起來好聽，不等於做得到。"},
-    {"id": "b04", "text": "要拆招，就把財源、期程、權責拿出來比。"},
-    {"id": "b05", "text": "關鍵不是誰的聲量最大，是誰把市政說清楚。"}
+    {
+      "id": "b01",
+      "text": "台北市長辯論，一句話就能洗版？",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 15,
+          "text": "台北市長辯論，一句話就能洗版？"
+        }
+      ]
+    },
+    {
+      "id": "b02",
+      "text": "把現場畫面拉回來，這兩句好剪，但重點是怎麼做。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 15,
+          "text": "把現場畫面拉回來，這兩句好剪，"
+        },
+        {
+          "start_char": 15,
+          "end_char": 23,
+          "text": "但重點是怎麼做。"
+        }
+      ]
+    },
+    {
+      "id": "b03",
+      "text": "翻開白紙黑字的政見公報，重點其實藏在細節裡。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 12,
+          "text": "翻開白紙黑字的政見公報，"
+        },
+        {
+          "start_char": 12,
+          "end_char": 22,
+          "text": "重點其實藏在細節裡。"
+        }
+      ]
+    },
+    {
+      "id": "b04",
+      "text": "檢驗任何重大承諾，至少要看清財源、期程、權責這三關。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 14,
+          "text": "檢驗任何重大承諾，至少要看清"
+        },
+        {
+          "start_char": 14,
+          "end_char": 26,
+          "text": "財源、期程、權責這三關。"
+        }
+      ]
+    },
+    {
+      "id": "b05",
+      "text": "對照歷次發言紀錄與媒體報導，落差一眼就看得出來。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 14,
+          "text": "對照歷次發言紀錄與媒體報導，"
+        },
+        {
+          "start_char": 14,
+          "end_char": 24,
+          "text": "落差一眼就看得出來。"
+        }
+      ]
+    },
+    {
+      "id": "b06",
+      "text": "關鍵從來不是誰聲量大，是誰把市政說清楚。",
+      "caption_segments": [
+        {
+          "start_char": 0,
+          "end_char": 11,
+          "text": "關鍵從來不是誰聲量大，"
+        },
+        {
+          "start_char": 11,
+          "end_char": 20,
+          "text": "是誰把市政說清楚。"
+        }
+      ]
+    }
   ]
 }

@@ -300,11 +300,11 @@ async function use(F,o={}){
  // ---------- 参数名查一遍：写错的参数（lable、untill）模板不认识，会被静默丢掉，看不了图的模型根本发现不了 ----------
  // 每个场景只认自己的参数：help、defaults、need 里写了的，加上模板代码里读到的 p.xxx（board 家族的代码在 def.code 里）。
  // 嵌套在 items / nodes / steps 里的字段名，对照模板代码里出现过的所有名字。note 随便写备注，'_' 开头的不查，custom 不查。
- const FREE=['scene','until','says','enter','tone','glow','dust','throughAt','throughScale','note','host','pipIn','claimIds','sourceIds'];   // host：'pip' / 'window'，真人口播层（host.js）；claimIds / sourceIds：时政片关联 editorial.json
+ const FREE=['scene','until','says','enter','tone','glow','dust','throughAt','throughScale','note','host','pipIn','claimIds','sourceIds','bgImg','bgClip','bgMode','bgDim','bgBlur','bgPush','bgPan','bgFrom','bgRate'];   // host：'pip' / 'window'，真人口播层（host.js）；claimIds / sourceIds：时政片关联 editorial.json
  let VOCAB;
  async function vocab(){
   if(VOCAB!==undefined)return VOCAB;
-  const urls=[...document.scripts].map(s=>s.src).filter(s=>/\/(stage25d|film_base|moves|kit|scenes|scenes_plus|host|politics|regional)\.js(\?.*)?$/.test(s));
+  const urls=[...document.scripts].map(s=>s.src).filter(s=>/\/(stage25d|film_base|moves|kit|scenes|scenes_plus|host|politics|regional|local_native)\.js(\?.*)?$/.test(s));
   try{const set=new Set();for(const u of urls){const t=await (await fetch(u)).text();for(const m of t.matchAll(/[A-Za-z_$][\w$]*/g))set.add(m[0]);}VOCAB=urls.length>=2&&set.size>500?set:null;}
   catch{VOCAB=null;}   // 双击直接打开（file://）读不到源码：这一项不查
   return VOCAB;
@@ -367,7 +367,46 @@ async function use(F,o={}){
    if(sp.brow&&A(sp.nodes).some(n=>n.type==='num'&&n.brow))c.warn('整张图的 brow 和 num 节点的 brow 同时写了：一帧最多一组眉题');
    if(enter==='flat'&&c.prev&&!(typeof def.flat==='function'?def.flat(p):def.flat))c.warn(`enter:'flat'（上一镜倒成桌面）只给"站在桌面上"的场景用（${Object.keys(SCENES).filter(k=>SCENES[k].flat).join('、')}；title、statement 不带 items 时）；${sp.scene} 铺满画面，会和倒下去的上一镜叠在一起，改用 cut 或 blur`);
    // 背景：enter:'flat' 时是上一镜倒下去的桌面，否则是这一镜自己的舞台
-   c.bg=(t,cam,camp,o={})=>enter==='flat'&&c.prev?MV.layFlat(t,{t0:c.t0,d:.7,html:MV.still(c.prev,c.t0-.01),why:sp.says}):L(cam,camp,o.z??.25,o.html??stage(o),{zi:0});   // 底层 z-index:0，写在后面的东西自然盖在上面
+   const renderRichBg=(t,o={})=>{
+    const u=C((t-c.t0)/Math.max(.001,c.d));
+    const [s0,s1]=Array.isArray(sp.bgPush)?sp.bgPush:[1.04,1.14];
+    const sc=lerp(s0,s1,u);
+    const [x0,y0,x1,y1]=Array.isArray(sp.bgPan)?sp.bgPan:[-18,-8,18,8];
+    const tx=lerp(x0,x1,u), ty=lerp(y0,y1,u);
+    const dim=sp.bgDim??0.38, bl=sp.bgBlur??2.5;
+    if(sp.bgClip){
+     const fr=1+Math.floor(Math.max(0,(t-c.t0)+(sp.bgFrom??0))*30*(sp.bgRate??1));
+     const src=F.fr(sp.bgClip,fr);
+     return `<div class="k-full" style="z-index:0;overflow:hidden;background:#070a10"><img src="${src}" style="position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;transform:translate(${f1(tx)}px,${f1(ty)}px) scale(${f3(sc)});filter:brightness(${f2(dim)}) saturate(1.12) contrast(1.06) blur(${f1(bl)}px)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(12,24,48,.18) 0%,rgba(5,9,18,.76) 86%)"></div></div>`;
+    }
+    if(sp.bgImg){
+     return `<div class="k-full" style="z-index:0;overflow:hidden;background:#070a10"><img src="${sp.bgImg}" style="position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;transform:translate(${f1(tx)}px,${f1(ty)}px) scale(${f3(sc)});filter:brightness(${f2(dim)}) saturate(1.14) contrast(1.06) blur(${f1(bl)}px)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(10,20,42,.15) 0%,rgba(5,9,18,.78) 88%)"></div></div>`;
+    }
+    if(sp.bgMode==='studio-data'){
+     const gx=f1((u*96)%64), sweep=f1(-30+u*160);
+     const bars=[32,52,68,42,78,58,88,52,72,64,82,48,74,56].map((h,idx)=>{
+      const hh=Math.max(14,h+Math.sin(u*6+idx)*14);
+      const colB=idx%3===0?'rgba(59,130,246,.34)':idx%3===1?'rgba(34,197,94,.24)':'rgba(250,204,21,.22)';
+      return `<rect x="${100+idx*126}" y="${f1(980-hh*6.2)}" width="72" height="${f1(hh*6.2)}" rx="4" fill="${colB}" stroke="rgba(147,197,253,.18)" stroke-width="1"/>`;
+     }).join('');
+     const pts=Array.from({length:17},(_,k)=>{
+      const px=k*120, py=360+Math.sin(u*4+k*.55)*95+Math.cos(k*.9)*45;
+      return `${px},${f1(py)}`;
+     }).join(' ');
+     const pts2=Array.from({length:17},(_,k)=>{
+      const px=k*120, py=520+Math.cos(u*3.5+k*.5)*85-Math.sin(k*.7)*40;
+      return `${px},${f1(py)}`;
+     }).join(' ');
+     return `<div class="k-full" style="z-index:0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1e3a6e 0%,#0f1f40 52%,#060d1f 100%)"><svg class="k-full" viewBox="0 0 1920 1080" style="opacity:.95"><defs><pattern id="sg_${c.i}" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="translate(${gx} 0)"><path d="M 64 0 L 0 0 0 64" fill="none" stroke="rgba(125,211,252,.18)" stroke-width="1.2"/></pattern></defs><rect width="1920" height="1080" fill="url(#sg_${c.i})"/>${bars}<polyline points="${pts}" fill="none" stroke="rgba(56,189,248,.42)" stroke-width="3"/><polyline points="${pts2}" fill="none" stroke="rgba(250,204,21,.30)" stroke-width="2.5" stroke-dasharray="10 8"/><circle cx="960" cy="480" r="390" fill="none" stroke="rgba(56,189,248,.22)" stroke-width="2.5" stroke-dasharray="16 10" transform="rotate(${sweep} 960 480)"/><circle cx="960" cy="480" r="550" fill="none" stroke="rgba(250,204,21,.16)" stroke-width="1.8" stroke-dasharray="8 14" transform="rotate(${f1(-sweep*.7)} 960 480)"/><line x1="0" y1="${f1(160+u*760)}" x2="1920" y2="${f1(160+u*760)}" stroke="rgba(125,211,252,.28)" stroke-width="2.5"/></svg><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 28%,rgba(3,7,18,.68) 100%)"></div></div>`;
+    }
+    return null;
+   };
+   c.bg=(t,cam,camp,o={})=>{
+    if(enter==='flat'&&c.prev)return MV.layFlat(t,{t0:c.t0,d:.7,html:MV.still(c.prev,c.t0-.01),why:sp.says});
+    const rich=renderRichBg(t,o);
+    if(rich)return rich;
+    return L(cam,camp,o.z??.25,o.html??stage(o),{zi:0});
+   };   // 底层 z-index:0，写在后面的东西自然盖在上面
    if(def.prep)await def.prep(p,c);
    def.check?.(p,c);
    const f=wrapEnter(def.make(p,c),c);
@@ -408,14 +447,14 @@ async function use(F,o={}){
      try{t=+T(v).toFixed(3);}catch(e){err=e.message;}
      out.push({key,raw:v,t,err});
     }else if(Array.isArray(v))v.forEach((x,i)=>walk(x,`${key}[${i}]`));
-    else if(v&&typeof v==='object')for(const k in v)walk(v[k],key?`${key}.${k}`:k);
+    else if(v&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype)for(const k in v)if(k[0]!=='_')walk(v[k],key?`${key}.${k}`:k);
    };
    walk(sp,'');
    return out;
   };
   window.KIT_REPORT={shots:out.map(s=>({i:s.i,scene:s.scene,t0:+s.t0.toFixed(2),t1:+s.t1.toFixed(2),says:s.says,enter:s.enter,
     cues:(s.p&&cuesOf(s.p))??[]})),
-   warns:K.warns,policy,fiction};
+   warns:K.warns,policy,fiction,quota:K.quota??null};
   return out;
  };
  // 整片的提醒（不是禁令：每一条答得上"为什么这里就该这样"就留着）
@@ -427,8 +466,8 @@ async function use(F,o={}){
    const tag=`第 ${i+1} 镜（${s.scene}）`,d=s.t1-s.t0,def=SCENES[s.scene];
    if(!s.says)warn(`${tag}没写 says：这一镜让观众多懂了什么？说不出来就重想这一镜`);
    if(def.minDur&&d<def.minDur)warn(`${tag}只有 ${d.toFixed(1)} 秒，${s.scene} 至少要 ${def.minDur} 秒观众才看得清`);
-   if(d>6.5&&!up&&!s.p.claimIds&&!s.p.sourceIds)warn(`${tag}有 ${d.toFixed(1)} 秒没有落点：时政片里长镜头可以留（主持论证、读证据），但要么挂 claimIds / sourceIds 说明这一镜在讲哪条事实，要么加一两个 step`);
-   else if(d>6.5&&up){const beats=def.beats?def.beats(s.p):0;
+   // 时政片的长镜头由下面的 quota()（画面配额 V4）统一查：挂 claimIds 不再能豁免"没有落点"
+   if(d>6.5&&up){const beats=def.beats?def.beats(s.p):0;
     if(beats<1)warn(`${tag}有 ${d.toFixed(1)} 秒，中间没有新的落点（steps）：观众会走神，拆成两镜，或者加一两个 step`);}
    if(i>=2&&out[i-1].scene===s.scene&&out[i-2].scene===s.scene)warn(`第 ${i-1}–${i+1} 镜连着三个 ${s.scene}：同一种画面连着出现，观众会腻；能合成一个场景的多个 steps 就合`);
    if(i>=1&&s.enter!=='cut'&&s.enter===out[i-1].enter)warn(`第 ${i}、${i+1} 镜连着用 enter:'${s.enter}'：同一种接法连用，观众会看出套路`);
@@ -470,10 +509,82 @@ async function use(F,o={}){
   const nst=out.filter(s=>s.scene==='statement').length;if(nst>3)warn(`全片 ${nst} 句金句（statement）：一条片两三次，多了就不金了`);
   const nch=out.filter(s=>s.scene==='title'&&s.p.kind==='chapter').length;if(nch>3)warn(`全片 ${nch} 张章节卡：一条片最多三张`);
   const kinds=new Set(out.map(s=>s.scene));
-  // 时政片：场景种类是提示不是配额（主持论证和读证据本来就长），只提醒不逼着凑
-  if(up){if(dur>40&&kinds.size<4)warn(`全片只用了 ${kinds.size} 种场景（${[...kinds].join('、')}）：画面太单一`);}
-  else if(dur>40&&kinds.size<3)warn(`全片只用了 ${kinds.size} 种场景（${[...kinds].join('、')}）：时政片可以比财经片少换花样，但连着都是同一种画面还是会腻`);
-  if(out[0]&&out[0].t1>8)warn(`第一镜到 ${out[0].t1.toFixed(1)} 秒才换：开头要快，第一句话说完就进主体`);
+  // 时政片的场景种类、开头长度由 quota()（V7、V9）查
+  if(up){if(dur>40&&kinds.size<4)warn(`全片只用了 ${kinds.size} 种场景（${[...kinds].join('、')}）：画面太单一`);
+   if(out[0]&&out[0].t1>8)warn(`第一镜到 ${out[0].t1.toFixed(1)} 秒才换：开头要快，第一句话说完就进主体`);}
+  K.quota=up?null:quota(out);
+ }
+ // ---------- 时政片的画面配额（v0.4）----------
+ // v0.3 在 politics 策略下关掉了"真素材占比 / 长镜头 / 场景种类"这几条，结果 98 秒 7 镜、整片字卡也能零提醒通过。
+ // 看不了图的执行模型只能靠这张表把关，所以这里没过 = 错误：render --check 退出码 1，preflight delivery 阻断。
+ // 每条都对应"画面单调"的一个直接原因；参考值和理由见 references/politics-rules.md 的 V1–V9。
+ function quota(out){
+  const dur=F.T.duration,fails=[];
+  const fail=(code,msg)=>{fails.push({code,msg});warn(`【画面配额 ${code}】${msg}`);};
+  const has=v=>typeof v==='string'&&v.length>0;
+  const vis=q=>!!q&&typeof q==='object'&&(has(q.img)||has(q.clip)||has(q.photo));
+  const isPh=s=>[...scanImgs(s.p)].some(x=>x.includes('assets/kit/ph/'));
+  // 真素材：实拍、原文截图、当事人（占位图也算"真素材的位置"，成片前必须换，由 placeholders 单独管）
+  const REAL=s=>{const p=s.p,sc=s.scene;
+   if(['footage','montage','frames','popup','person','desk','device'].includes(sc))return true;
+   if(sc==='article')return has(p.img);
+   if(sc==='title'||sc==='statement')return A(p.items).length>0;
+   if(sc==='profile')return has(p.img)||has(p.photo);
+   if(sc==='quote')return has(p.who?.photo);
+   if(sc==='local-hero'||sc==='pol-hero')return has(p.img)||has(p.clip);
+   if(sc==='pol-evidence')return has(p.img);
+   if(sc==='local-clash')return vis(p.left)&&vis(p.right);
+   return false;};
+  // 字卡：画面主体只有字（图表、圆盘、地图这类"构造"不算字卡）
+  const TEXT=s=>{const p=s.p,sc=s.scene;
+   if(['agenda','verdict','stance-matrix','panel','local-quote-card','event-timeline','timeline','pol-slap'].includes(sc))return true;
+   if(sc==='statement'||sc==='title')return !A(p.items).length;
+   if(sc==='quote')return !has(p.who?.photo);
+   if(sc==='local-hero'||sc==='pol-hero')return !(has(p.img)||has(p.clip));
+   return false;};
+  const body=out.filter(s=>s.scene!=='host');   // 主持人全屏不算进素材占比的分母
+  const nReal=body.filter(REAL).length,nText=body.filter(TEXT).length,nPh=out.filter(isPh).length;
+  // 原声插段（timeline.inserts）：盖住大半段原声的镜头可以长到 9 秒——观众在看当事人自己说
+  const ins=(F.T.inserts??[]).map(x=>{const ps=A(x.parts);return ps.length?[Math.min(...ps.map(q=>q.start)),Math.max(...ps.map(q=>q.end))]:null;}).filter(Boolean);
+  const bite=s=>ins.some(([a,b])=>Math.min(b,s.t1)-Math.max(a,s.t0)>=(b-a)*.5);
+  // 落点：每一镜开场算 1 个，镜内的 steps / at / zoom / items 各算 1 个（一镜最多记 4 个，堆 steps 刷不了分）
+  let events=0;const longs=[];
+  for(const s of out){
+   const def=SCENES[s.scene],d=s.t1-s.t0;let b=0;try{b=def.beats?(+def.beats(s.p)||0):0;}catch{b=0;}
+   events+=1+Math.min(b,4);
+   if(s.scene!=='host'&&d>14&&!(bite(s)&&d<=16))longs.push(`第 ${s.i+1} 镜（${s.scene}）长达 ${d.toFixed(1)} 秒，单镜上限 14 秒，必须拆镜`);
+   else if(d>6.5&&b<1&&!(bite(s)&&d<=9))longs.push(`第 ${s.i+1} 镜（${s.scene}）${d.toFixed(1)} 秒没有新落点`);
+   else if(d>10&&(b<2||d/(1+Math.min(b,4))>4.5)&&!(bite(s)&&d<=12))longs.push(`第 ${s.i+1} 镜（${s.scene}）${d.toFixed(1)} 秒只有 ${b} 个落点（平均每 ${(d/(1+Math.min(b,4))).toFixed(1)} 秒一个，太慢）`);
+  }
+  // 同一张图 / 同一段实拍当主画面：全片最多 2 镜（主持人墙上挂的东西、占位图不算——占位图另有 placeholders 管）
+  const uses={};
+  const add=(k,i)=>{if(!has(k))return;(uses[k]??=new Set()).add(i);};
+  for(const s of out){if(s.scene==='host')continue;
+   for(const q of [s.p,s.p.left,s.p.right,s.p.who])if(q&&typeof q==='object'){add(q.img,s.i);if(has(q.clip))add('clip:'+q.clip,s.i);add(q.photo,s.i);}}
+  const reused=Object.entries(uses).filter(([k,v])=>v.size>2&&!k.includes('assets/kit/ph/')).map(([k,v])=>({asset:k,shots:[...v].map(i=>i+1)}));
+  let run=1,maxRun=1,runAt=0;
+  for(let i=1;i<out.length;i++){if(out[i].scene===out[i-1].scene&&out[i].scene!=='host'){run++;if(run>maxRun){maxRun=run;runAt=i;}}else run=1;}
+  const kinds=new Set(out.map(s=>s.scene)).size,needK=dur>75?5:dur>40?4:0;
+  const nHero=out.filter(s=>s.scene==='local-hero'||s.scene==='pol-hero').length,nCard=out.filter(s=>s.scene==='local-quote-card').length;
+  const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const m={shots:out.length,dur:+dur.toFixed(1),body:body.length,real:nReal,realPct:pct(nReal,body.length),text:nText,textPct:pct(nText,body.length),
+   interval:events?+(dur/events).toFixed(2):null,kinds,needKinds:needK,maxSameRun:maxRun,localHero:nHero,quoteCards:nCard,placeholders:nPh,reused,longShots:longs};
+  if(body.length>=5&&nReal<body.length*.4)fail('V1',`真素材镜头 ${nReal}/${body.length}（${m.realPct}%），要 ≥40%：把字卡换成实拍（footage/montage/frames）、原文截图（article/desk）、当事人（person/profile/local-clash 带 clip）`);
+  if(body.length>=5&&nText>body.length*.35)fail('V2',`字卡镜头 ${nText}/${body.length}（${m.textPct}%），要 ≤35%：stance-matrix / verdict / panel / statement / quote-card 这类全字画面，一条片只留在最需要的地方`);
+  if(dur>=20&&m.interval>3.5)fail('V3',`平均 ${m.interval} 秒才有一个新落点，要 ≤3.5 秒：拆镜，或给长镜头加 steps / at / zoom（参考片 B-roll 一镜 75 分位 2.4–3.0 秒）`);
+  if(longs.length)fail('V4',`${longs.length} 处长镜头：${longs.slice(0,4).join('；')}——拆成两镜，或加落点（原声段可到 9 秒）`);
+  if(reused.length)fail('V5',`同一素材当主画面超过 2 镜：${reused.slice(0,3).map(r=>`${r.asset}（第 ${r.shots.join('、')} 镜）`).join('；')}——每一镜换一个新画面`);
+  if(nHero>2)fail('V6',`local-hero / pol-hero（大头 + 巨字）共用了 ${nHero} 次，最多 2 次：它是封面/钩子的语汇，只放开头和落点`);
+  if(nCard>3)fail('V6',`local-quote-card 用了 ${nCard} 次，最多 3 次：有原声就放原声（footage + bite），原话卡只给没有画面的那一句`);
+  if(needK&&kinds<needK)fail('V7',`全片只用了 ${kinds} 种场景，${dur.toFixed(0)} 秒的片要 ≥${needK} 种`);
+  if(maxRun>=3)fail('V8',`第 ${runAt-maxRun+2}–${runAt+1} 镜连着 ${maxRun} 个 ${out[runAt].scene}：同一种画面最多连 2 镜`);
+  if(out[0]&&out[0].t1>8)fail('V9',`第一镜到 ${out[0].t1.toFixed(1)} 秒才换，要 ≤8 秒：开头第一句说完就换画面`);
+  // 主持人在画面里的比例：只提醒（口播片参考 60–75%，其中全屏 30–55%；短片可以更高）
+  const hostT=out.reduce((a,s)=>a+((s.scene==='host'||s.p.host)?s.t1-s.t0:0),0),fullT=out.reduce((a,s)=>a+(s.scene==='host'?s.t1-s.t0:0),0);
+  if(hostT>0){m.hostPct=pct(hostT,dur);m.hostFullPct=pct(fullT,dur);
+   if(m.hostPct<45)warn(`主持人只在 ${m.hostPct}% 的时间里出现（全屏 + 画中画/分屏）：口播片参考 60–75%，证据镜加 host:'pip' / 'box' / 'split' / 'window'`);
+   if(dur>45&&m.hostFullPct>65)warn(`主持人全屏占 ${m.hostFullPct}%：参考 30–55%，讲证据的地方让证据整屏、她缩进 'box'/'pip' 或用 'split' 左右分屏`);}
+  return {metrics:m,fails};
  }
  // 整帧外面再包一层：暗角 + 每帧换位置的颗粒 + 时政片的来源/性质角标
  // 角标挂在 frame 层（不在 cam 里），所以镜头推拉摇移它不动；位置在安全区内、字幕带以上；字幕不受影响
