@@ -1,4 +1,4 @@
-// 通用镜头表启动器（v0.4）：业务镜头全部写在 shotlist.json，模型不用手写 JS。
+// 通用镜头表启动器（v0.5）：业务镜头全部写在 shotlist.json（或通过 shotsFiles 拆分章节 JSON），模型不用手写 JS。
 // 载入顺序同 starter/index.html：stage25d → film_base → moves → kit → scenes → scenes_plus → host → politics → regional → local_native → film.js
 window.ready = (async () => {
   const fetchJSON = async (url, required = false) => {
@@ -16,8 +16,24 @@ window.ready = (async () => {
   const script = await fetchJSON('script.json', false);
   const editorial = await fetchJSON('editorial.json', false);
 
-  if (!Array.isArray(sl.shots) || !sl.shots.length) {
-    throw Error('shotlist.json 缺少非空 shots 数组');
+  let shots = Array.isArray(sl.shots) ? [...sl.shots] : [];
+  if (Array.isArray(sl.shotsFiles) && sl.shotsFiles.length) {
+    for (const file of sl.shotsFiles) {
+      const chData = await fetchJSON(file, true);
+      const list = Array.isArray(chData) ? chData : chData?.shots;
+      if (!Array.isArray(list)) {
+        throw Error(`${file} 必须是镜头数组，或包含 shots 数组的对象`);
+      }
+      const chName = (!Array.isArray(chData) && (chData?.chapter ?? chData?.section)) || file.replace(/^.*\//, '').replace(/\.json$/i, '');
+      for (const s of list) {
+        if (s && typeof s === 'object') {
+          shots.push(s.chapter || s.section ? s : { ...s, chapter: chName });
+        }
+      }
+    }
+  }
+  if (!shots.length) {
+    throw Error('shotlist.json 缺少非空 shots 数组（或有效的 shotsFiles）');
   }
 
   // 把 script.json 的 caption_segments 传给 film_base.js，确保烧录字幕与 SRT/VTT 断句完全一致
@@ -73,6 +89,6 @@ window.ready = (async () => {
     window.COVER = K.cover(sl.cover);
   }
 
-  await K.film(sl.shots);
+  await K.film(shots);
   return K.go();
 })();

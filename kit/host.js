@@ -86,6 +86,9 @@ function morph(a,b,e){
 async function use(K,o={}){
  HOST.name=o.name??'host';
  const F=K.F;
+ const defaultBg={bgClip:o.bgClip,bgImg:o.bgImg,bgWall:o.bgWall,bgWallLayout:o.bgWallLayout,bgDim:o.bgDim,bgBlur:o.bgBlur};
+ if(o.bgImg&&KIT.loadImg)await KIT.loadImg(o.bgImg);
+ if(Array.isArray(o.bgWall)&&KIT.loadImg)await Promise.all(o.bgWall.map(x=>typeof x==='string'?x:x?.img).filter(Boolean).map(KIT.loadImg));
  HOST.frames=F.CL[HOST.name]??0;if(!HOST.frames)throw Error(`口播帧没有登记：assets/clips/counts.json 里要有 "${HOST.name}": 帧数（footage.py extract 或 ffmpeg 抽 30fps）`);
  if(o.cut===false){HOST.box=null;}
  else{try{const r=await fetch(`assets/cut/${HOST.name}/box.json`);HOST.box=r.ok?await r.json():null;}catch{HOST.box=null;}}
@@ -101,7 +104,7 @@ async function use(K,o={}){
    if(!HOST_FORMS.includes(form))throw Error(`第 ${i+1} 镜：host 只能写 ${HOST_FORMS.map(x=>`'${x}'`).join(' / ')}（全屏口播用 scene:'host'）`);
    const prev=out[i-1],pf=s.p.pipIn==='fade'?null:prev?.p.host??(prev?.scene==='host'?'room':null);
    const base=s.f,t0=s.t0;
-   const f=(form==='pip'||form==='box')?floatWrap(form,base,t0,pf,prev):dockWrap(form,base,t0,pf,prev?.f);
+   const f=(form==='pip'||form==='box')?floatWrap(form,base,t0,pf,prev):dockWrap(form,base,t0,pf,prev?.f,s);
    s.f=f;const sh=F.shots.find(x=>x.t0===s.t0);if(sh)sh.f=f;
   }
   // 提醒：完全没有她的时间
@@ -121,15 +124,20 @@ async function use(K,o={}){
    return h+`<div class="k-full" style="z-index:70;opacity:${f3(k)}">${winHTML(t,target.box,{s:target.s,c:target.c})}</div>`;
   };
  }
- // 并排窗（window 左大图右竖窗 / split 左主播右证据板）：画面缩进 16:9 证据板，与主播窗并列在舞台上
- function dockWrap(form,base,t0,pf,prevF){
+ // 并排窗（window 左大图右竖窗 / split 左主播右证据板）：画面缩进 16:9 证据板，与主播窗并列在舞台上；底优先铺视频/新闻墙/实景
+ function dockWrap(form,base,t0,pf,prevF,shot){
   const P=form==='split'?SPLIT_PANEL:PANEL,sc=P.w/1920,slideDir=form==='split'?90:-90;
+  const sp=shot?.p??{};
+  const hasShotBg=!!(sp.bgClip||sp.bgImg||(Array.isArray(sp.bgWall)&&sp.bgWall.length)||sp.bgMode);
+  const bgSpec=hasShotBg?sp:{bgClip:defaultBg.bgClip,bgImg:defaultBg.bgImg,bgWall:defaultBg.bgWall,bgWallLayout:defaultBg.bgWallLayout,bgDim:defaultBg.bgDim??.32,bgBlur:defaultBg.bgBlur??3.0};
+  const useRich=!!(K.richBg&&(bgSpec.bgClip||bgSpec.bgImg||(Array.isArray(bgSpec.bgWall)&&bgSpec.bgWall.length)||bgSpec.bgMode));
   return t=>{
    const u=t-t0,target=viewOf(form,t),pk=pf===form?1:E(C((u-.12)/.42));
    const v=pf==='room'&&u<.5?morph(fullView(),target,IO(u/.5)):(pf&&pf!==form&&pf!=='room'&&u<.45)?morph(viewOf(pf,t),target,IO(u/.45)):target;
    const k=C(u/.32),from=pf==='room'&&k<1&&prevF?`<div class="k-full" style="z-index:71;opacity:${f3(1-k)}">${lookIn(v.box,v,MV.still(prevF,t))}</div>`:'';
    const panel=`<div class="h-panel" style="left:${f1(P.x)}px;top:${f1(P.y)}px;width:${P.w}px;height:${P.h}px;border-radius:${P.r}px;opacity:${f3(pk)};transform:translateX(${f1((1-pk)*slideDir)}px)"><div style="position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(${f3(sc)})">${base(t)}</div></div>`;
-   return `<div class="k-full">${stage({tone:'navy'})}</div><div class="k-full" style="background:radial-gradient(ellipse at 50% 50%,transparent 40%,#0008)"></div>${panel}<div class="k-full" style="z-index:70">${winHTML(t,v.box,{s:v.s,c:v.c})}</div>${from}`;
+   const stageBg=useRich?K.richBg(t,bgSpec,{i:shot?.i??0,t0:shot?.t0??t0,d:Math.max(.001,(shot?.t1??t0+1)-(shot?.t0??t0)),F}):`<div class="k-full" style="background:radial-gradient(ellipse at 50% 42%,#131c2e 0%,#060a12 100%)"></div>`;
+   return `${stageBg}<div class="k-full" style="background:radial-gradient(ellipse at 50% 50%,transparent 40%,#0008)"></div>${panel}<div class="k-full" style="z-index:70">${winHTML(t,v.box,{s:v.s,c:v.c})}</div>${from}`;
   };
  }
  return K;
@@ -142,7 +150,7 @@ KIT.scene('host',{
  avoid:'一段数字、关系、证据要细看（用图形场景 + host:\'window\' 或 \'pip\'）',
  help:{zoom:"[{at:'@b03:可', s:1.18, x:.3}]：景别跳（硬切）。s 放大倍数（原片 = 1，最多 1.35），x 人往左(+)/右(-)让位 0..1。参考片 6–8 秒跳一档，跳在句子转折处",
   items:"[{at:'@b02:乱世', img:'assets/img/war.jpg', label:'乱世', x:330, y:260, w:420, h:280}]：挂在她身后墙上的照片（img / clip 实拍 / html）或价签（value、vlabel）。x,y 是原片里墙上空地的中心；out 什么时候摘下；gray 变灰；no 打叉；fill:{clip:'smoke'} 这一镜最后 0.5 秒镜头冲进这张照片、照片推满屏变成实拍（下一镜写同一段实拍的 footage，from:0.5，pipIn:'fade'）",
-  swap:"{at:'@b05:利率', words:['利','率'], color:'gold', brow:'问题出在', en:'INTEREST RATES'}：那一刻房间换成舞台，巨字夹在她和底之间；同一镜里她不动，景别不变",
+  swap:"{at:'@b05:主權', words:['主','權'], bgClip:'parliament', bgWall:[...], bgImg:'...'}：那一刻房间换成实景/新闻墙背景世界，巨字夹在她和底之间；同一镜里她不动，景别不变",
   enter:"'grow'：从上一镜的圆窗 / 竖窗长回全屏；'drop'：上一镜的画面往下掉，露出一直在后面的她；不写 = 硬切"},
  minDur:1,
  beats:p=>A(p.items).length+A(p.zoom).length+(p.swap?1:0),
@@ -164,7 +172,10 @@ KIT.scene('host',{
     let mg='';if(ws.length===1)mg=S25.mega(ws[0],{x:hx,y:top,size,anchor:'c',m:gm,s:lerp(1.12,1,g),o:g});
     else mg=S25.mega(ws[0],{x:hx-gap,y:top,size,anchor:'r',m:gm,s:lerp(1.12,1,g),o:g})+S25.mega(ws[1],{x:hx+gap,y:top,size,anchor:'l',m:gm,s:lerp(1.12,1,g),o:g});
     const bw=sw.brow?`<div class="s25brow" style="left:${f1(hx-gap-K2.megaW(ws[0]??'',size)+16)}px;top:${f1(top+size*.62)}px;opacity:${f3(g)}"><b>${sw.brow}</b>${sw.en?`<i>${sw.en}</i>`:''}</div>`:'';
-    back=`<div style="position:absolute;left:-480px;top:-270px;width:2880px;height:1620px">${stage({tone:'navy',glow:sw.glow??'#c9a25a',gx:'50%',gy:'38%',go:.3})}</div>${mg}${bw}`;
+    const swSp={bgClip:sw.bgClip??p.bgClip,bgImg:sw.bgImg??p.bgImg,bgWall:sw.bgWall??p.bgWall,bgWallLayout:sw.bgWallLayout??p.bgWallLayout,bgDim:sw.bgDim??p.bgDim??.36,bgBlur:sw.bgBlur??p.bgBlur??2.2,bgSat:sw.bgSat??p.bgSat,bgTint:sw.bgTint??p.bgTint,bgMode:sw.bgMode??p.bgMode};
+    const hasSwRich=!!(c.K?.richBg&&(swSp.bgClip||swSp.bgImg||(Array.isArray(swSp.bgWall)&&swSp.bgWall.length)||swSp.bgMode));
+    const swapStage=hasSwRich?`<div style="position:absolute;inset:0">${c.K.richBg(t,swSp,{i:c.i,t0:sw.t,d:Math.max(.001,c.t1-sw.t),F:c.K.F})}</div>`:`<div style="position:absolute;left:-480px;top:-270px;width:2880px;height:1620px">${stage({tone:'navy',glow:sw.glow??'#c9a25a',gx:'50%',gy:'38%',go:.3})}</div>`;
+    back=`${swapStage}${mg}${bw}`;
     // 换的那一帧推一下（参考片：换背景时机位没动，只是字从小长大；这里加 2% 的推，让"换"这一下有重量）
     cam={...cam,s:cam.s*(1+.02*E((t-sw.t)/.5))};
     return roomHTML(t,cam,{back,mid:' ',cut:true})+`<div class="k-full" style="z-index:12;background:radial-gradient(ellipse 60% 70% at 50% 45%,transparent 50%,#000a)"></div>`;

@@ -6,7 +6,7 @@
 //   node render.mjs --dir film --video --h 1080           # 成片画面
 //   node render.mjs --dir film --moves [--prev 上一条/out/moves.json]   # 手法用量：每镜用了哪些手法、有没有连着用、和上一条片像不像（out/moves.json）
 //   node render.mjs --dir film --check                    # 模板档：查镜头表（每镜的场景、时长、says、提醒），几秒钟，不渲染
-//   node render.mjs --dir film --sheet                    # 每一镜的开头、中间、末尾三帧拼一张图（out/sheet.png），交片前自己先看
+//   node render.mjs --dir film --sheet [--shots 1:24] [--chapter ch01] [--sheet-size 24]   # 每镜三帧拼图（多镜自动分页 sheet_01.png...）
 //   --page index2.html 换一个入口页；--out 目录 换输出目录（默认 <dir>/out）
 // 页面要求：seek 是确定的（同一个 t 永远画出同一帧，不依赖播放时间、不用 CSS 动画），并且 await 图片解码与字体。
 // ffmpeg：PATH 里的 ffmpeg，或环境变量 FFMPEG，或 scripts/local.json 的 ffmpeg。没装 Playwright 自带的 Chromium 时自动改用本机 Edge。
@@ -172,41 +172,65 @@ if (has('--check')) {
     ? '虚构标记：未开启（factual 模式正常；fiction 模式要 K.politics.fiction(true, …)）'
     : r.fiction.suppressed
       ? `虚构标记：已关闭（display:'no-badges'，私人研究预览；出处与真实性类型在 editorial.json 里）`
-      : `虚构标记：全片常驻「${r.fiction.text}」${r.fiction.missing?.length ? `，但有 ${r.fiction.missing.length} 处缺` : '，每一镜都验过'}`);  console.log('镜  时间            时长   场景        接法       says');
-  for (const s of r.shots) console.log(`${String(s.i + 1).padStart(2)}  ${s.t0.toFixed(1).padStart(5)}–${s.t1.toFixed(1).padEnd(6)} ${(s.t1 - s.t0).toFixed(1).padStart(4)}s  ${s.scene.padEnd(10)} ${s.enter.padEnd(10)} ${s.says || '（没写）'}`);
+      : `虚构标记：全片常驻「${r.fiction.text}」${r.fiction.missing?.length ? `，但有 ${r.fiction.missing.length} 处缺` : '，每一镜都验过'}`);  console.log('镜  时间            时长   场景        接法       章节         says');
+  for (const s of r.shots) console.log(`${String(s.i + 1).padStart(2)}  ${s.t0.toFixed(1).padStart(5)}–${s.t1.toFixed(1).padEnd(6)} ${(s.t1 - s.t0).toFixed(1).padStart(4)}s  ${s.scene.padEnd(10)} ${s.enter.padEnd(10)} ${String(s.chapter ?? '—').padEnd(10)} ${s.says || '（没写）'}`);
   console.log(r.warns.length ? `\n要看一眼（${r.warns.length} 条）：\n- ` + r.warns.join('\n- ') : '\n没有要提醒的。');
-  // 时政片的画面配额（kit.js quota()）：没过就是错误，执行模型必须先改镜头表再往下走
+  // 时政片的质量门禁（kit.js quota() Q1–Q7）：没过就是错误，执行模型必须先改镜头表再往下走
   if (r.quota) {
-    const m = r.quota.metrics, ok = !r.quota.fails.length;
-    console.log(`\n画面配额（politics）：${ok ? '全部通过' : `${r.quota.fails.length} 条没过`}`);
-    console.log(`  镜头 ${m.shots}（素材镜 ${m.body}）· 真素材 ${m.realPct}%（≥40）· 字卡 ${m.textPct}%（≤35）· 平均 ${m.interval} 秒一个落点（≤3.5）· 场景 ${m.kinds} 种（≥${m.needKinds}）· 同场景最多连 ${m.maxSameRun}（≤2）· local-hero ${m.localHero}（≤2）· 原话卡 ${m.quoteCards}（≤3）`
+    const m = r.quota.metrics, ok = !r.quota.fails.length, bs = m.bgStats ?? {};
+    console.log(`\n质量门禁（politics Q1–Q7，不限分镜数与时长）：${ok ? '全部通过' : `${r.quota.fails.length} 条没过`}`);
+    console.log(`  总长 ${m.dur}s · 镜头 ${m.shots}（素材镜 ${m.body}）· 真素材 ${m.realPct}%（≥45）· 字卡 ${m.textPct}%（≤30）· 平均 ${m.interval} 秒/落点（≤4.0）· 场景 ${m.kinds} 种（≥${m.needKinds}）· 同场景连用 ${m.maxSameRun}（≤2）· 纯数据底 ${m.dataPanelPct ?? 0}%（${m.body < 8 ? '小样 ≤1 镜' : '≤15%'}）`
       + (m.hostPct != null ? ` · 主持人出现 ${m.hostPct}%（全屏 ${m.hostFullPct}%）` : ''));
+    console.log(`  背景构成：实拍满屏 ${bs.native ?? 0} · 视频底 ${bs.bgClip ?? 0} · 新闻墙 ${bs.bgWall ?? 0} · 实景图 ${bs.bgImg ?? 0} · 延续虚化/桌面 ${bs.carryOver ?? 0} · 纯数据面板 ${bs.dataPanel ?? 0} · 违规纯色/织物 ${bs.solidViolation ?? 0}`);
+    if (m.chapters) console.log('  分章统计：' + Object.entries(m.chapters).map(([k, v]) => `${k}(${v.shots}镜/${v.dur}s)`).join(' · '));
     if (m.placeholders) console.log(`  占位图：${m.placeholders} 镜还在用 assets/kit/ph/（可以先排版，交片前必须全部换成真素材，preflight delivery 会拦）`);
     for (const f of r.quota.fails) console.log(`  ✗ [${f.code}] ${f.msg}`);
-    if (!ok && POLICY === 'politics') { console.log('\n画面配额没过：先改镜头表（shotlist.json / film.js）再渲染。配方见 references/politics-recipes.md'); process.exit(1); }
+    if (!ok && POLICY === 'politics') { console.log('\n质量门禁没过：先改镜头表（shotlist.json / chapters/*.json / film.js）再渲染。背景规范见 references/background-design.md，配方见 references/politics-recipes.md'); process.exit(1); }
   }
   console.log('过了不等于好看：再跑 --sheet 看图。');
   process.exit(errs.length ? 2 : 0);
 }
-// ---------- 模板档：每一镜开头、中间、末尾三帧拼一张图 ----------
+// ---------- 模板档：每一镜开头、中间、末尾三帧拼一张图（支持 --shots 起:止、--chapter 名、--sheet-size N 分页） ----------
 if (has('--sheet')) {
   const {b, p, errs, warns} = await page();
-  const shots = await p.evaluate(() => window.KIT_REPORT?.shots ?? (window.FB?.shots ?? []).map((s, i) => ({i, t0: s.t0, t1: s.t1, scene: '', says: ''})));
-  const cells = [];
-  for (const s of shots) for (const [k, t] of [['开头', Math.min(s.t1 - .05, s.t0 + .35)], ['中间', (s.t0 + s.t1) / 2], ['末尾', Math.max(s.t0, s.t1 - .12)]]) {
-    await p.evaluate(t => window.seek(t), t);
-    cells.push({i: s.i, k, t, src: 'data:image/jpeg;base64,' + (await p.screenshot({type: 'jpeg', quality: 80})).toString('base64')});
+  let shots = await p.evaluate(() => window.KIT_REPORT?.shots ?? (window.FB?.shots ?? []).map((s, i) => ({i, t0: s.t0, t1: s.t1, scene: '', chapter: null, says: ''})));
+  const chFilter = arg('--chapter'), shotRange = arg('--shots'), sheetSize = Math.max(1, Number(arg('--sheet-size') ?? 24));
+  if (chFilter) shots = shots.filter(s => s.chapter === chFilter);
+  if (shotRange) {
+    const [a, z] = shotRange.split(':').map(Number);
+    const lo = Number.isFinite(a) ? a : 1, hi = Number.isFinite(z) ? z : lo;
+    shots = shots.filter(s => (s.i + 1) >= lo && (s.i + 1) <= hi);
+  }
+  if (!shots.length) {
+    await b.close(); server.close();
+    console.error(`--sheet 没有匹配的镜头（chapter=${chFilter ?? '—'} shots=${shotRange ?? '—'}）`);
+    process.exit(1);
   }
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const rows = shots.map(s => `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #333"><div style="width:230px;font-size:15px;line-height:1.45"><b style="font-size:20px;color:#fff">${s.i + 1} ${esc(s.scene)}</b><br>${s.t0.toFixed(1)}–${s.t1.toFixed(1)} 秒<br>${esc(s.says)}</div>` +
-    cells.filter(c => c.i === s.i).map(c => `<div style="position:relative"><img src="${c.src}" style="width:480px;height:270px;display:block"><span style="position:absolute;left:6px;top:4px;font-size:13px;background:#000a;padding:1px 6px">${c.k} ${c.t.toFixed(2)}</span></div>`).join('') + '</div>').join('');
-  const sp = await b.newPage({viewport: {width: 1720, height: 600}});
-  await sp.setContent(`<html><body style="margin:0;background:#111;color:#ccc;font-family:'Microsoft YaHei',sans-serif">${rows}</body></html>`, {waitUntil: 'load'});
-  await sp.screenshot({path: path.join(out, 'sheet.png'), fullPage: true});
+  const pages = Math.ceil(shots.length / sheetSize);
+  const files = [];
+  for (let pIdx = 0; pIdx < pages; pIdx++) {
+    const chunk = shots.slice(pIdx * sheetSize, (pIdx + 1) * sheetSize);
+    const cells = [];
+    for (const s of chunk) {
+      for (const [k, t] of [['开头', Math.min(s.t1 - .05, s.t0 + .35)], ['中间', (s.t0 + s.t1) / 2], ['末尾', Math.max(s.t0, s.t1 - .12)]]) {
+        await p.evaluate(t => window.seek(t), t);
+        cells.push({i: s.i, k, t, src: 'data:image/jpeg;base64,' + (await p.screenshot({type: 'jpeg', quality: 80})).toString('base64')});
+      }
+    }
+    const rows = chunk.map(s => `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #333"><div style="width:230px;font-size:15px;line-height:1.45"><b style="font-size:20px;color:#fff">${s.i + 1} ${esc(s.scene)}</b>${s.chapter ? ` <span style="font-size:12px;background:#28354d;color:#cbd5e1;padding:1px 6px;border-radius:4px">${esc(s.chapter)}</span>` : ''}<br>${s.t0.toFixed(1)}–${s.t1.toFixed(1)} 秒<br>${esc(s.says)}</div>` +
+      cells.filter(c => c.i === s.i).map(c => `<div style="position:relative"><img src="${c.src}" style="width:480px;height:270px;display:block"><span style="position:absolute;left:6px;top:4px;font-size:13px;background:#000a;padding:1px 6px">${c.k} ${c.t.toFixed(2)}</span></div>`).join('') + '</div>').join('');
+    const sp = await b.newPage({viewport: {width: 1720, height: 600}});
+    await sp.setContent(`<html><body style="margin:0;background:#111;color:#ccc;font-family:'Microsoft YaHei',sans-serif">${rows}</body></html>`, {waitUntil: 'load'});
+    const outFile = pages === 1 ? path.join(out, 'sheet.png') : path.join(out, `sheet_${String(pIdx + 1).padStart(2, '0')}.png`);
+    await sp.screenshot({path: outFile, fullPage: true});
+    await sp.close();
+    files.push(outFile);
+  }
   await b.close(); server.close();
   if (errs.length) console.log('页面报错（先修再看图）：\n- ' + [...new Set(errs)].slice(0, 8).join('\n- '));
   if (warns.length) console.log([...new Set(warns)].join('\n'));
-  console.log(`${shots.length} 镜 → ${path.join(out, 'sheet.png')}`); process.exit(0);
+  console.log(`${shots.length} 镜（${files.length} 页） → ${files.join(', ')}`); process.exit(0);
 }
 // ---------- 手法用量（moves.js 记下的） ----------
 const TRANS = new Set(['pushSwap', 'pushThrough', 'blurToBase', 'frameFill']);   // 进场的转场

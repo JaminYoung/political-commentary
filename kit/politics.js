@@ -107,10 +107,10 @@ K.scene('stance-matrix',{
   // 卡片区：y 200–770（角标在 800，字幕带 900 以下）。三方以上窄一点，两方宽一点。
   const W=Math.min(500,Math.floor((1620-(n-1)*G)/n)),H=560,Y=485;
   const tot=n*W+(n-1)*G,x0=960-tot/2+W/2;
-  // 长镜头不推：这个场景一条常常二十秒以上，camSeq 的 drift 会累积成大幅推近
-  const cam=camSeq([{t:c.t0,cam:{x:960,y:520,s:.985}},{t:c.t0+.3,cam:{x:960,y:520,s:1},d:1}],0);
+  const D=Math.max(.001,c.d);
   return t=>{
-   const cc=cam(t),cp=cam(t-1/30);
+   const u=C((t-c.t0)/D),up=C((t-1/30-c.t0)/D);
+   const cc={x:960,y:520,s:lerp(.99,1.028,u)},cp={x:960,y:520,s:lerp(.99,1.028,up)};
    let cur=-1;ss.forEach((s,i)=>{if(t>=s.t)cur=i;});
    let h='';
    const tp=p.topic?brow({x:960,y:126,zh:p.topic,en:p.topicEn},{o:C((t-c.t0)/.35)}) :'';
@@ -160,10 +160,10 @@ K.scene('event-timeline',{
   // 按槽位排：每个节点占一格，卡片不大于格子，这样 n 个卡片在数学上不可能重叠
   const SLOT0=140, SLOT1=1780, slotW=(SLOT1-SLOT0)/n;
   const X=i=>SLOT0+slotW*(i+.5);
-  const CW=Math.min(340,Math.floor(slotW-20)), Y=470;
-  const cam=camSeq([{t:c.t0,cam:{x:960,y:520,s:.985}},{t:c.t0+.3,cam:{x:960,y:520,s:1},d:1}],0);
+  const CW=Math.min(340,Math.floor(slotW-20)), Y=470, D=Math.max(.001,c.d);
   return t=>{
-   const cc=cam(t),cp=cam(t-1/30);
+   const u=C((t-c.t0)/D),up=C((t-1/30-c.t0)/D);
+   const cc={x:960,y:520,s:lerp(.99,1.028,u)},cp={x:960,y:520,s:lerp(.99,1.028,up)};
    let cur=-1;es.forEach((e,i)=>{if(t>=e.t)cur=i;});
    let h='';
    // 轴：一条淡线，已经走过的段落逐段亮（不用全局进度算，避免段间长度不等时错位）
@@ -229,10 +229,10 @@ K.scene('verdict',{
   const wText=p.watch!=null?(typeof p.watch==='object'?p.watch.text:p.watch):null;
   // 纵向节奏（1080 坐标系，字幕带从 900 起）：
   //   判断 300 → 性质标签 396 → 证据卡 500–660 → 条件 730 → 观察点 812
-  const JY=300, TAGY=JY+js*.86, SY=500, SH=158, CONDY=730, WATCHY=812;
-  const cam=camSeq([{t:c.t0,cam:{x:960,y:470,s:loud?1.01:.97}},{t:c.t0+.3,cam:{x:960,y:470,s:1},d:1}],0);
+  const JY=300, TAGY=JY+js*.86, SY=500, SH=158, CONDY=730, WATCHY=812, D=Math.max(.001,c.d);
   return t=>{
-   const cc=cam(t),cp=cam(t-1/30);
+   const u=C((t-c.t0)/D),up=C((t-1/30-c.t0)/D);
+   const cc={x:960,y:470,s:lerp(loud?1.0:.99,1.028,u)},cp={x:960,y:470,s:lerp(loud?1.0:.99,1.028,up)};
    let h='';
    // 判断
    const a0=appear(t,c.t0+.05,.35,18);
@@ -268,8 +268,8 @@ const css=`
 .pol-p{font:24px ${FAM.ui};color:#98a1b0}
 .pol-fic{position:absolute;right:100px;top:56px;z-index:91;font:26px ${FAM.ui};letter-spacing:.12em;color:#d8c6f2;
  background:rgba(46,20,64,.72);border:1.5px solid #b98fe0;border-radius:6px;padding:6px 16px 7px}
-.pol-side{position:absolute;border-radius:14px;overflow:hidden;background:linear-gradient(168deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
- box-shadow:0 0 0 1.5px rgba(255,255,255,.13),0 24px 60px rgba(0,0,0,.52);padding:0 26px;box-sizing:border-box}
+.pol-side{position:absolute;border-radius:14px;overflow:hidden;background:linear-gradient(168deg,rgba(12,17,28,.86),rgba(8,12,20,.82));backdrop-filter:blur(10px);
+ box-shadow:0 0 0 1.5px rgba(255,255,255,.16),0 24px 60px rgba(0,0,0,.62);padding:0 26px;box-sizing:border-box}
 .pol-side.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc) 72%,#fff 12%),0 0 60px color-mix(in srgb,var(--pc) 34%,transparent),0 24px 60px rgba(0,0,0,.55)}
 .pol-side .pol-bar{position:absolute;left:0;top:0;width:100%;height:7px;background:var(--pc);opacity:.85}
 .pol-head{position:absolute;left:26px;right:26px;top:38px}
@@ -287,15 +287,15 @@ const css=`
 .pol-dot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#0d1119;box-shadow:0 0 0 3px rgba(232,207,134,.85),0 0 22px rgba(232,207,134,.45)}
 .pol-dot.on{background:#f4e4b0;box-shadow:0 0 0 4px rgba(232,207,134,.95),0 0 34px rgba(232,207,134,.8)}
 .pol-dot.pend{background:#0d1119;box-shadow:0 0 0 3px rgba(150,142,220,.9);border:2px dashed #9d95e0}
-.pol-ev{position:absolute;border-radius:10px;padding:18px 22px 20px;background:rgba(255,255,255,.06);box-shadow:0 0 0 1.5px rgba(255,255,255,.1);border-left:4px solid var(--pc)}
-.pol-ev.on{background:rgba(255,255,255,.12);box-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 16px 44px rgba(0,0,0,.5)}
-.pol-ev.pend{border-left-style:dashed;background:rgba(120,110,200,.1)}
+.pol-ev{position:absolute;border-radius:10px;padding:18px 22px 20px;background:rgba(10,14,24,.82);backdrop-filter:blur(10px);box-shadow:0 0 0 1.5px rgba(255,255,255,.14),0 14px 32px rgba(0,0,0,.48);border-left:4px solid var(--pc)}
+.pol-ev.on{background:rgba(16,22,38,.90);box-shadow:0 0 0 1.5px rgba(255,255,255,.28),0 16px 44px rgba(0,0,0,.6)}
+.pol-ev.pend{border-left-style:dashed;background:rgba(28,24,52,.82)}
 .pol-ev-w{font:22px ${FAM.ui};letter-spacing:.12em;color:#9fa8b8;margin-bottom:8px}
 .pol-ev-t{font-family:${FAM.han};line-height:1.45;color:#eef1f6}
 .pol-ev-n{margin-top:8px;font:22px ${FAM.ui};color:#9ea7b6}
 .pol-judge{position:absolute;font-family:${FAM.han};color:#fff;letter-spacing:.03em;white-space:nowrap;text-shadow:0 6px 30px rgba(0,0,0,.7)}
 .pol-jtag{position:absolute;transform:translateX(-50%);display:flex;justify-content:center}
-.pol-sup{position:absolute;min-height:150px;border-radius:10px;padding:16px 20px 18px;box-sizing:border-box;background:rgba(255,255,255,.055);box-shadow:0 0 0 1.5px rgba(255,255,255,.1)}
+.pol-sup{position:absolute;min-height:150px;border-radius:10px;padding:16px 20px 18px;box-sizing:border-box;background:rgba(10,14,24,.82);backdrop-filter:blur(10px);box-shadow:0 0 0 1.5px rgba(255,255,255,.14),0 14px 32px rgba(0,0,0,.45)}
 .pol-sup b{display:block;font:22px ${FAM.num};letter-spacing:.14em;color:var(--pc);margin-bottom:8px}
 .pol-sup span{font-family:${FAM.han};line-height:1.42;color:#e9edf4}
 .pol-cond{position:absolute;transform:translateX(-50%);font:34px ${FAM.han};color:#f0dca0;white-space:nowrap}

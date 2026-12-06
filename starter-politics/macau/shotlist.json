@@ -5,6 +5,7 @@
   "overlays": "none",
   "shots": [
     {
+      "chapter": "ch01_hook",
       "scene": "local-hero",
       "until": "@b02",
       "says": "钩子开场：直接抛出澳门街坊最关心的核心疑问",
@@ -27,43 +28,46 @@
       "burst": true,
       "sticker": "?",
       "shakeAt": "@b01:疑問",
-      "bgC1": "#0f6e56",
-      "bgC2": "#08241d",
-      "tone": "charcoal"
+      "bgWall": [
+        "assets/kit/ph/news_a.jpg",
+        "assets/kit/ph/news_b.jpg",
+        "assets/kit/ph/city.jpg",
+        "assets/kit/ph/stage.jpg"
+      ],
+      "bgWallLayout": "grid",
+      "bgDim": 0.36,
+      "bgBlur": 1.6
     },
     {
+      "chapter": "ch01_hook",
       "scene": "footage",
       "until": "@b03",
       "says": "现场画面占位：交片前换成澳门社区或发布会实拍图",
       "img": "assets/kit/ph/city.jpg",
-      "push": [
-        1.0,
-        1.08
-      ],
-      "focus": [
-        960,
-        480
-      ],
-      "tone": "charcoal"
+      "push": [1.0, 1.08],
+      "focus": [960, 480]
     },
     {
+      "chapter": "ch02_evidence",
       "scene": "article",
       "until": "@b04",
-      "says": "政府公报原文占位：推镜刷黄关键留白处",
+      "says": "政府公报原文占位：推镜刷黄关键留白处，背后叠档案墙",
       "img": "assets/kit/ph/news_a.jpg",
-      "hl": [
-        [
-          220,
-          320,
-          760,
-          74
-        ]
-      ],
+      "hl": [[220, 320, 760, 74]],
       "zoom": "@b03:公報",
       "hlAt": "@b03:留白",
-      "tone": "navy"
+      "bgWall": [
+        "assets/kit/ph/news_b.jpg",
+        "assets/kit/ph/news_c.jpg",
+        "assets/kit/ph/news_d.jpg",
+        "assets/kit/ph/tv.jpg"
+      ],
+      "bgWallLayout": "slant",
+      "bgDim": 0.30,
+      "bgBlur": 2.2
     },
     {
+      "chapter": "ch02_evidence",
       "scene": "number",
       "until": "@b05",
       "says": "预算规模：把首期投入数字清晰摆出来",
@@ -75,51 +79,51 @@
         "value": "帳目透明",
         "at": "@b04:講得清"
       },
-      "tone": "navy"
+      "bgMode": "studio-data"
     },
     {
+      "chapter": "ch02_evidence",
       "scene": "desk",
       "until": "@b06",
       "says": "文件对照：咨询文本与各界意见并排检视",
+      "bgImg": "assets/kit/ph/crowd.jpg",
+      "bgDim": 0.32,
+      "bgBlur": 2.4,
       "items": [
         {
           "img": "assets/kit/ph/news_b.jpg",
-          "hl": [
-            [
-              180,
-              260,
-              680,
-              68
-            ]
-          ]
+          "hl": [[180, 260, 680, 68]]
         },
         {
           "img": "assets/kit/ph/news_c.jpg",
           "at": "@b05:各界",
-          "hl": [
-            [
-              200,
-              300,
-              660,
-              68
-            ]
-          ]
+          "hl": [[200, 300, 660, 68]]
         }
       ],
       "read": {
         "i": 1,
         "at": "@b05:分歧"
-      },
-      "tone": "navy"
+      }
     },
     {
+      "chapter": "ch03_verdict",
       "scene": "local-quote-card",
       "says": "收尾落点：方向好不好是一回事，落地交代清不清楚才是关键",
       "text": "方向好 ≠ 落地清",
       "hl": "落地清",
       "who": "核心追問",
       "size": 124,
-      "tone": "charcoal"
+      "bgWall": [
+        "assets/kit/ph/news_a.jpg",
+        "assets/kit/ph/news_c.jpg",
+        "assets/kit/ph/news_d.jpg",
+        "assets/kit/ph/city.jpg",
+        "assets/kit/ph/stage.jpg"
+      ],
+      "bgWallLayout": "scroll",
+      "bgWallSpeed": 28,
+      "bgDim": 0.32,
+      "bgBlur": 1.8
     }
   ]
 }

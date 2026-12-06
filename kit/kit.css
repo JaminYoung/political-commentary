@@ -21,9 +21,8 @@
 .k-abs{position:absolute}
 .k-full{position:absolute;inset:0}
 
-/* ---------- 舞台底：很细的斜纹织物染成这一段的底色，中间略亮、四周压暗（不假装是真实场景） ----------
-   底色只有 navy（默认）/ charcoal / wine；person 用品牌色染（kit.js 的 stage）。织物按原尺寸平铺（3.2px 的斜纹缩放了会糊或起摩尔纹）。
-   颜色光 .glow 默认不画，只有 person 身后有一团品牌色（一大片很淡的椭圆，不是一团亮光） */
+/* ---------- 舞台底（仅上游兼容或极少数数据面板使用；时政正片默认用实拍/新闻墙/实景图铺底） ----------
+   非数据面板场景严禁直接使用纯色或织物底；视频与多图墙由 kit.js renderRichBg 绘制。 */
 .k-stage{position:absolute;left:-50%;top:-50%;width:200%;height:200%;overflow:hidden;background:radial-gradient(ellipse 30% 30% at var(--gx,50%) var(--gy,48%),var(--a) 0%,var(--b) 100%)}
 .k-stage>.tex{position:absolute;inset:0;background:url(../assets/kit/fabric.jpg) 0 0/1024px 1024px;mix-blend-mode:overlay}
 .k-stage>.glow{position:absolute;inset:0;background:radial-gradient(ellipse 760px 560px at var(--gx,50%) var(--gy,47%),var(--g) 0%,transparent 100%)}
@@ -44,8 +43,8 @@
 
 /* 眉题：一行小号、字距拉开的说明 + 一行更小的英文（一帧最多一组） */
 .k-brow{position:absolute;white-space:nowrap;text-align:center}
-.k-brow b{display:block;font:700 30px var(--k-ui);letter-spacing:7px;color:#d3d9e4;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-.k-brow i{display:block;font:600 15px var(--k-en);letter-spacing:6px;color:rgba(255,255,255,.42);margin-top:9px;font-style:normal;text-transform:uppercase}
+.k-brow b{display:block;font:700 30px var(--k-ui);letter-spacing:7px;color:#e6ebf2;text-shadow:0 3px 14px rgba(0,0,0,.92),0 0 24px rgba(0,0,0,.75)}
+.k-brow i{display:block;font:600 15px var(--k-en);letter-spacing:6px;color:rgba(255,255,255,.58);margin-top:9px;font-style:normal;text-transform:uppercase;text-shadow:0 2px 8px rgba(0,0,0,.85)}
 
 /* ---------- 照片圆盘：一家公司 / 一个人一个盘，全片同一个样子 ----------
    品牌色实心盘；有照片时照片铺满盘、底部压一层品牌色，名字（数黑体）压在盘的下半；细亮边 + 投影。不画厚玻璃斜面和字母 logo */
@@ -93,7 +92,7 @@
 .k-mark svg{width:58%;height:58%}
 
 /* 一个短的中文标签（说明这个框、这个盘是什么；一镜最多一个） */
-.k-label{position:absolute;transform:translate(-50%,-50%);font-family:var(--k-han);color:var(--k-cream);letter-spacing:.12em;white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.75)}
+.k-label{position:absolute;transform:translate(-50%,-50%);font-family:var(--k-han);color:var(--k-cream);letter-spacing:.12em;white-space:nowrap;text-shadow:0 3px 14px rgba(0,0,0,.92),0 0 22px rgba(0,0,0,.72)}
 .k-label i{display:block;font:600 .36em var(--k-en);letter-spacing:.24em;color:rgba(255,255,255,.5);font-style:normal;margin-top:.5em;text-transform:uppercase;text-align:center}
 
 /* 白边画框：两样东西并列时实拍装进画框 */

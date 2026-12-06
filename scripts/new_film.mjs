@@ -136,7 +136,7 @@ fs.writeFileSync(path.join(D, 'timeline.json'), JSON.stringify(tl, null, 1));
 const R = path.join(SK, 'scripts/render.mjs'), TS = path.join(SK, 'scripts/timeline_stub.mjs');
 const polFlag = POL ? ' --check-policy politics' : '';
 console.log(`建好了：${D}（估出来的时间线 ${tl.duration} 秒，还没有配音）`);
-if (hasShotlist) console.log('  已采用 shotlist.json + 通用 film.js：只需填 shotlist.json，交片前把 assets/kit/ph/ 占位图全部换成真素材。');
+if (hasShotlist) console.log('  已采用 shotlist.json + 通用 film.js：只需填 shotlist.json（20–30 分钟长片可用 shotsFiles 分章节，或分章目录 + concat_chapters.mjs 拼接），交片前把 assets/kit/ph/ 占位图全部换成真素材。');
 console.log('下一步：');
 const steps = DEMO ? [] : [
   `填 editorial.json（事实与来源）和 script.json（文案 + caption_segments）`,
@@ -144,8 +144,8 @@ const steps = DEMO ? [] : [
   `填 ${hasShotlist ? 'shotlist.json' : 'film.js'}（按 references/politics-recipes.md 配镜头，把占位图换成真素材）`,
 ];
 steps.push(
-  `node "${R}" --dir "${D}"${polFlag} --check            查镜头表和 V1–V9 画面配额（改到全过）`,
-  `node "${R}" --dir "${D}"${polFlag} --sheet            拼抽帧总览图（out/sheet.png），看图复核`,
+  `node "${R}" --dir "${D}"${polFlag} --check            查镜头表和 Q1–Q7 质量门禁（含零纯色背景硬检，不限分镜数）`,
+  `node "${R}" --dir "${D}"${polFlag} --sheet            拼抽帧总览图（out/sheet.png，多镜自动分页），看图复核`,
   `node "${R}" --dir "${D}"${polFlag} --video --h 720    渲 720p 视频`
 );
 steps.forEach((s, i) => console.log(`  ${i + 1}. ${s}`));

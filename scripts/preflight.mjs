@@ -238,16 +238,20 @@ async function inspectPage() {
       };
     });
 
-    // 逐镜取样：用 await seek(t)，确保图片解码完成
+    // 逐镜取样：用 await seek(t)，确保图片解码完成；超过 60 镜的长片对首尾/对撞镜/每4镜采3帧，其余采中点1帧
     const frames = [];
     const shots = info.rep?.shots ?? [];
+    const smartSample = shots.length > 60;
     for (const s of shots) {
       // 取样点：入场后（动画完成 ~0.55s）、中点、末尾前
-      const pts = [
-        Math.min(s.t1 - 0.05, s.t0 + 0.55),
-        (s.t0 + s.t1) / 2,
-        Math.max(s.t0 + 0.02, s.t1 - 0.15),
-      ];
+      const full3 = !smartSample || s.i < 5 || s.i >= shots.length - 5 || s.scene === 'local-clash' || (s.i % 4 === 0);
+      const pts = full3
+        ? [
+            Math.min(s.t1 - 0.05, s.t0 + 0.55),
+            (s.t0 + s.t1) / 2,
+            Math.max(s.t0 + 0.02, s.t1 - 0.15),
+          ]
+        : [(s.t0 + s.t1) / 2];
       for (const t of pts) {
         await p.evaluate(t => window.seek(t), t);
         const r = await p.evaluate(() => {
@@ -355,6 +359,12 @@ function probe(file) {
     R.evidence.policy = page.info.policy;
     R.evidence.regional = page.info.regionalActive;
     R.evidence.fonts = page.info.fontFaces;
+    const totalShotsCount = page.info.rep?.shots?.length ?? 0;
+    R.evidence.frame_sampling = {
+      mode: totalShotsCount > 60 ? 'smart' : 'full',
+      total_shots: totalShotsCount,
+      sampled_frames: page.frames.length,
+    };
 
     // 字体：区域主题启用且不是普通话简体版（lang !== 'zh-CN'）时，本地繁体粗体族必须 loaded
     const reg = page.info.regionalActive;
@@ -366,7 +376,7 @@ function probe(file) {
       R.evidence.font_required = need;
     }
 
-    // 画面配额（kit.js quota()，v0.4）：没过就阻断——字卡堆满、一张图用到底、一镜十几秒的片子不让渲
+    // 质量门禁（kit.js quota() Q1–Q7，v0.5 长度无关 + 零纯色背景）：没过就阻断
     const quota = page.info.rep?.quota ?? null;
     if (quota) {
       R.evidence.visual_quota = quota.metrics;
@@ -605,8 +615,14 @@ function probe(file) {
       return out;
     };
     const inputHash = (() => {
+      const extraFiles = [];
+      try {
+        const sl = JSON.parse(fs.readFileSync(path.join(DIR, 'shotlist.json'), 'utf8'));
+        for (const f of (sl.shotsFiles ?? [])) if (typeof f === 'string') extraFiles.push(f);
+      } catch {}
       const files = [
         'script.json', 'editorial.json', 'timeline.json', 'shotlist.json', 'film.js', 'film.css',
+        ...extraFiles,
         'captions.zh-TW.srt', 'captions.zh-HK.srt', 'captions.zh-CN.srt', 'captions.json',
         'out/captions.zh-TW.srt', 'out/captions.zh-HK.srt', 'out/captions.zh-CN.srt', 'out/captions.json',
       ].map(f => `${f}=${bufHash(path.join(DIR, f))}`);

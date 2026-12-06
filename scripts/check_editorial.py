@@ -69,12 +69,27 @@ def check_film_claims(film_path, claim_ids, shotlist_path=None):
         try:
             sl = json.loads(open(shotlist_path, 'r', encoding='utf-8').read())
             found = []
-            for idx, sh in enumerate(sl.get('shots') or [], 1):
-                if not isinstance(sh, dict):
+            def collect_shots(shots_list, tag):
+                for idx, sh in enumerate(shots_list or [], 1):
+                    if not isinstance(sh, dict):
+                        continue
+                    for key in ('claimIds', 'sourceIds'):
+                        for ref in sh.get(key) or []:
+                            found.append((key, str(ref), f'{tag}#shot{idx}'))
+            collect_shots(sl.get('shots'), 'shotlist.json')
+            sl_dir = os.path.dirname(shotlist_path)
+            for rel_f in sl.get('shotsFiles') or []:
+                if not isinstance(rel_f, str):
                     continue
-                for key in ('claimIds', 'sourceIds'):
-                    for ref in sh.get(key) or []:
-                        found.append((key, str(ref), f'shotlist.json#shot{idx}'))
+                fp = os.path.join(sl_dir, rel_f)
+                if not os.path.exists(fp):
+                    continue
+                try:
+                    ch_data = json.loads(open(fp, 'r', encoding='utf-8').read())
+                    ch_shots = ch_data if isinstance(ch_data, list) else ch_data.get('shots')
+                    collect_shots(ch_shots, rel_f)
+                except (OSError, json.JSONDecodeError):
+                    pass
             return found if found else None
         except (OSError, json.JSONDecodeError):
             pass

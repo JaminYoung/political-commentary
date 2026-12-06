@@ -209,7 +209,7 @@ K.scene('local-hero',{
   stickerX:'贴纸 x',stickerY:'贴纸 y',stickerSize:'贴纸字号',stickerColor:'贴纸颜色',
   exitToLeft:'true = 末尾 0.55s 人物平滑缩小并左移至左侧 1/3，无缝衔接下一镜 local-clash',
   fx:"'storm' / 'sweat' / 'storm+sweat'：人物头顶特效",fxAt:'特效触发时刻',
-  bgC1:'撞色底中心色（无 bgImg/bgClip 时用）',bgC2:'撞色底边缘色',
+  bgC1:'仅封面兼容；正片严禁替代 bgClip/bgImg/bgWall（仅无 richBg 时渐变）',bgC2:'仅封面兼容渐变边缘色',
   shakeAt:'画面震动时刻',shakeAmp:'震动幅度',tone:'底色'},
  defaults:{tone:'charcoal'},minDur:1.5,
  beats:p=>(p.sub?1:0)+(p.sticker?1:0)+(p.shakeAt?1:0)+(p.fxAt?1:0)+(p.exitToLeft?1:0),
@@ -264,7 +264,7 @@ K.scene('local-hero',{
     h+=`<div style="position:absolute;left:${f1(sx)}px;top:${f1((p.headlineY??520)-hSize*.86)}px;transform:translate(-50%,-50%) rotate(${p.subRot??1.5}deg) scale(${f3(s2.sc*txtSc)});opacity:${f3(Math.max(0,1-ex*1.8)*s2.o)};width:${f1(subW)}px;text-align:center">`+
      heavyText(String(p.sub),{size:sSize,fill:p.accent??'#ffd60a',stroke:p.stroke??8,shadow:p.shadow??10,glow:p.glow??18})+'</div>';}
    if(p.sticker&&ex<.5)h+=sticker(t,tSlam+.3,{text:p.sticker,x:p.stickerX??1700,y:p.stickerY??250,size:p.stickerSize??230,color:p.stickerColor??'#ffd60a'});
-   const hasRichBg=!!(p.bgImg||p.bgClip||p.bgMode);
+   const hasRichBg=!!(p.bgImg||p.bgClip||(Array.isArray(p.bgWall)&&p.bgWall.length)||p.bgMode||c.enter==='blur'||c.enter==='flat');
    const bgOut=(!hasRichBg&&(p.bgC1||p.bgC2))
     ? `<div class="k-full" style="background:radial-gradient(ellipse at 50% 42%,${p.bgC1??'#c8231a'},${p.bgC2??'#2a0b02'} 78%)"></div>`
     : c.bg(t,cam,cp,{tone:p.tone});
@@ -435,7 +435,8 @@ K.scene('panel',{
    });
    if(p.note){const a=appear(t,c.t0+.5,.3,8);
     if(a.o>0)h+=`<div class="pn-note" style="left:960px;top:${f1(y0+n*rowH+40)}px;opacity:${f3(a.o)}">${p.note}</div>`;}
-   const cam={x:960,y:500,s:1.0},cp={...cam,s:1.0};
+   const u=C((t-c.t0)/Math.max(.001,c.d));
+   const cam={x:960,y:500,s:lerp(1.0,1.045,u)},cp={...cam};
    return c.bg(t,cam,cp,{tone:p.tone})+L(cam,cp,1,h);
   };
  }
@@ -443,8 +444,8 @@ K.scene('panel',{
 
 const moreCss=`
 .pn-row{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:28px;
- padding:0 34px;border-radius:10px;background:rgba(255,255,255,.055);
- box-shadow:0 0 0 1.5px rgba(255,255,255,.1);border-left:6px solid var(--pc)}
+ padding:0 34px;border-radius:10px;background:rgba(10,14,24,.82);backdrop-filter:blur(10px);
+ box-shadow:0 0 0 1.5px rgba(255,255,255,.14),0 14px 32px rgba(0,0,0,.45);border-left:6px solid var(--pc)}
 .pn-l{font-family:${FAM.han};color:#e8ecf3;letter-spacing:.02em;font-weight:900}
 .pn-v{font-family:${FAM.han};color:var(--pc);font-weight:900;white-space:nowrap}
 .pn-note{position:absolute;transform:translateX(-50%);font:26px ${FAM.ui};color:#8f97a6;letter-spacing:.04em;
@@ -505,7 +506,7 @@ K.scene("pol-hero", {
     headlineX: "主大字中心 X", headlineY: "主大字中心 Y", textRight: "文字区右边界",
     fill: "填色", accent: "副标字颜色", headlineSize: "字号", subSize: "副字号",
     headlineRot: "倾斜角", subRot: "副字角",
-    shakeAt: "震动时刻", shakeAmp: "震动幅度", bgC1: "背景内圈色", bgC2: "背景外圈色",
+    shakeAt: "震动时刻", shakeAmp: "震动幅度", bgC1: "仅封面兼容渐变内圈色（正片严禁替代 bgClip/bgImg/bgWall）", bgC2: "仅封面兼容渐变外圈色",
     drawAt: "大字砸入时刻", stroke: "描边宽", shadow: "阴影", tone: "底色"
   },
   defaults: { tone: "charcoal" },
@@ -552,7 +553,7 @@ K.scene("pol-hero", {
           heavyText(String(p.sub), { size: sSize, fill: p.accent ?? "#ffffff", stroke: 8, shadow: 8 }) + `</div>`;
       }
 
-      const hasRichBg = !!(p.bgImg || p.bgClip || p.bgMode);
+      const hasRichBg = !!(p.bgImg || p.bgClip || (Array.isArray(p.bgWall) && p.bgWall.length) || p.bgMode || c.enter === "blur" || c.enter === "flat");
       const bgOut = (!hasRichBg && (p.bgC1 || p.bgC2))
         ? `<div class="k-full" style="background:radial-gradient(ellipse at 50% 50%,${p.bgC1 ?? "#9e1414"},${p.bgC2 ?? "#1c0404"} 85%)"></div>`
         : c.bg(t, baseCam, cp, { tone: p.tone });
@@ -577,22 +578,21 @@ K.scene("pol-slap", {
     return t => {
       const cam = autoPushCam(t, c, { from: 1.0, to: 1.05, cx: 980, cy: 540 });
       const cp = { ...cam };
-      const hasRichBg = !!(p.bgImg || p.bgClip || p.bgMode);
 
-      let h = `<div class="k-full" style="${hasRichBg ? "" : "background:#12151c;"}display:flex;">`;
+      let h = `<div class="k-full" style="display:flex;">`;
 
-      h += `<div style="position:absolute;left:80px;top:180px;width:800px;background:rgba(30,35,48,0.94);border-left:8px solid #388bfd;padding:40px;border-radius:12px;box-shadow:0 20px 40px rgba(0,0,0,0.5);">` +
+      h += `<div style="position:absolute;left:80px;top:180px;width:800px;background:rgba(16,22,36,0.88);backdrop-filter:blur(10px);border-left:8px solid #388bfd;padding:40px;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,0.6);">` +
         `<div style="font:700 42px ${FAM.han};color:#8b949e;margin-bottom:20px;">${p.pastTitle ?? "當年承諾 / 說法"}</div>` +
         `<div style="font:900 68px ${FAM.han};color:#f0f6fc;line-height:1.25;">${p.past}</div></div>`;
 
-      h += `<div style="position:absolute;right:80px;top:180px;width:800px;background:rgba(45,21,21,0.94);border-left:8px solid #f85149;padding:40px;border-radius:12px;box-shadow:0 20px 40px rgba(0,0,0,0.5);">` +
+      h += `<div style="position:absolute;right:80px;top:180px;width:800px;background:rgba(42,16,18,0.88);backdrop-filter:blur(10px);border-left:8px solid #f85149;padding:40px;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,0.6);">` +
         `<div style="font:700 42px ${FAM.han};color:#ffa198;margin-bottom:20px;">${p.nowTitle ?? "如今現實 / 翻車"}</div>` +
         `<div style="font:900 68px ${FAM.han};color:#ffd60a;line-height:1.25;">${p.now}</div></div>`;
 
       h += stamp(t, tStamp, { text: p.stampText ?? "自打臉", x: 960, y: 540, size: 140 });
 
       h += `</div>`;
-      return (hasRichBg ? c.bg(t, cam, cp, { tone: p.tone }) : "") + L(cam, cp, 1, h);
+      return c.bg(t, cam, cp, { tone: p.tone }) + L(cam, cp, 1, h);
     };
   }
 });
@@ -614,9 +614,8 @@ K.scene("pol-evidence", {
     return t => {
       const cam = autoPushCam(t, c, { from: 1.02, to: 1.15, cx: p.focusX ?? 960, cy: p.focusY ?? 540 });
       const cp = { ...cam };
-      const hasRichBg = !!(p.bgImg || p.bgClip || p.bgMode);
 
-      let h = `<div class="k-full"${hasRichBg ? "" : ' style="background:#0a0c10;"'}>`;
+      let h = `<div class="k-full">`;
       h += `<img src="${p.img}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${p.imgW ?? 1600}px;box-shadow:0 30px 60px rgba(0,0,0,0.9);border-radius:8px;">`;
 
       const hlProg = C((t - tHl) / 0.4);
@@ -632,7 +631,7 @@ K.scene("pol-evidence", {
       }
 
       h += `</div>`;
-      return (hasRichBg ? c.bg(t, cam, cp, { tone: p.tone }) : "") + L(cam, cp, 1, h);
+      return c.bg(t, cam, cp, { tone: p.tone }) + L(cam, cp, 1, h);
     };
   }
 });

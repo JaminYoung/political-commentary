@@ -300,7 +300,7 @@ async function use(F,o={}){
  // ---------- 参数名查一遍：写错的参数（lable、untill）模板不认识，会被静默丢掉，看不了图的模型根本发现不了 ----------
  // 每个场景只认自己的参数：help、defaults、need 里写了的，加上模板代码里读到的 p.xxx（board 家族的代码在 def.code 里）。
  // 嵌套在 items / nodes / steps 里的字段名，对照模板代码里出现过的所有名字。note 随便写备注，'_' 开头的不查，custom 不查。
- const FREE=['scene','until','says','enter','tone','glow','dust','throughAt','throughScale','note','host','pipIn','claimIds','sourceIds','bgImg','bgClip','bgMode','bgDim','bgBlur','bgPush','bgPan','bgFrom','bgRate'];   // host：'pip' / 'window'，真人口播层（host.js）；claimIds / sourceIds：时政片关联 editorial.json
+ const FREE=['scene','until','says','enter','tone','glow','dust','throughAt','throughScale','note','host','pipIn','claimIds','sourceIds','chapter','section','bgImg','bgClip','bgWall','bgWallLayout','bgWallCols','bgWallSpeed','bgMode','bgDim','bgBlur','bgSat','bgTint','bgPush','bgPan','bgFrom','bgRate','bgLoop'];   // host：'pip' / 'window' / 'split' / 'box'，真人口播层（host.js）；claimIds / sourceIds：时政片关联 editorial.json；chapter / section：长片分章标签
  let VOCAB;
  async function vocab(){
   if(VOCAB!==undefined)return VOCAB;
@@ -366,44 +366,10 @@ async function use(F,o={}){
    if(enN)c.warn(`${enN} 个圆盘 / 节点 / 卡片 / 表头写了 en（英文小字）：英文小字只跟着眉题和片名，别处删掉`);
    if(sp.brow&&A(sp.nodes).some(n=>n.type==='num'&&n.brow))c.warn('整张图的 brow 和 num 节点的 brow 同时写了：一帧最多一组眉题');
    if(enter==='flat'&&c.prev&&!(typeof def.flat==='function'?def.flat(p):def.flat))c.warn(`enter:'flat'（上一镜倒成桌面）只给"站在桌面上"的场景用（${Object.keys(SCENES).filter(k=>SCENES[k].flat).join('、')}；title、statement 不带 items 时）；${sp.scene} 铺满画面，会和倒下去的上一镜叠在一起，改用 cut 或 blur`);
-   // 背景：enter:'flat' 时是上一镜倒下去的桌面，否则是这一镜自己的舞台
-   const renderRichBg=(t,o={})=>{
-    const u=C((t-c.t0)/Math.max(.001,c.d));
-    const [s0,s1]=Array.isArray(sp.bgPush)?sp.bgPush:[1.04,1.14];
-    const sc=lerp(s0,s1,u);
-    const [x0,y0,x1,y1]=Array.isArray(sp.bgPan)?sp.bgPan:[-18,-8,18,8];
-    const tx=lerp(x0,x1,u), ty=lerp(y0,y1,u);
-    const dim=sp.bgDim??0.38, bl=sp.bgBlur??2.5;
-    if(sp.bgClip){
-     const fr=1+Math.floor(Math.max(0,(t-c.t0)+(sp.bgFrom??0))*30*(sp.bgRate??1));
-     const src=F.fr(sp.bgClip,fr);
-     return `<div class="k-full" style="z-index:0;overflow:hidden;background:#070a10"><img src="${src}" style="position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;transform:translate(${f1(tx)}px,${f1(ty)}px) scale(${f3(sc)});filter:brightness(${f2(dim)}) saturate(1.12) contrast(1.06) blur(${f1(bl)}px)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(12,24,48,.18) 0%,rgba(5,9,18,.76) 86%)"></div></div>`;
-    }
-    if(sp.bgImg){
-     return `<div class="k-full" style="z-index:0;overflow:hidden;background:#070a10"><img src="${sp.bgImg}" style="position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;transform:translate(${f1(tx)}px,${f1(ty)}px) scale(${f3(sc)});filter:brightness(${f2(dim)}) saturate(1.14) contrast(1.06) blur(${f1(bl)}px)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(10,20,42,.15) 0%,rgba(5,9,18,.78) 88%)"></div></div>`;
-    }
-    if(sp.bgMode==='studio-data'){
-     const gx=f1((u*96)%64), sweep=f1(-30+u*160);
-     const bars=[32,52,68,42,78,58,88,52,72,64,82,48,74,56].map((h,idx)=>{
-      const hh=Math.max(14,h+Math.sin(u*6+idx)*14);
-      const colB=idx%3===0?'rgba(59,130,246,.34)':idx%3===1?'rgba(34,197,94,.24)':'rgba(250,204,21,.22)';
-      return `<rect x="${100+idx*126}" y="${f1(980-hh*6.2)}" width="72" height="${f1(hh*6.2)}" rx="4" fill="${colB}" stroke="rgba(147,197,253,.18)" stroke-width="1"/>`;
-     }).join('');
-     const pts=Array.from({length:17},(_,k)=>{
-      const px=k*120, py=360+Math.sin(u*4+k*.55)*95+Math.cos(k*.9)*45;
-      return `${px},${f1(py)}`;
-     }).join(' ');
-     const pts2=Array.from({length:17},(_,k)=>{
-      const px=k*120, py=520+Math.cos(u*3.5+k*.5)*85-Math.sin(k*.7)*40;
-      return `${px},${f1(py)}`;
-     }).join(' ');
-     return `<div class="k-full" style="z-index:0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1e3a6e 0%,#0f1f40 52%,#060d1f 100%)"><svg class="k-full" viewBox="0 0 1920 1080" style="opacity:.95"><defs><pattern id="sg_${c.i}" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="translate(${gx} 0)"><path d="M 64 0 L 0 0 0 64" fill="none" stroke="rgba(125,211,252,.18)" stroke-width="1.2"/></pattern></defs><rect width="1920" height="1080" fill="url(#sg_${c.i})"/>${bars}<polyline points="${pts}" fill="none" stroke="rgba(56,189,248,.42)" stroke-width="3"/><polyline points="${pts2}" fill="none" stroke="rgba(250,204,21,.30)" stroke-width="2.5" stroke-dasharray="10 8"/><circle cx="960" cy="480" r="390" fill="none" stroke="rgba(56,189,248,.22)" stroke-width="2.5" stroke-dasharray="16 10" transform="rotate(${sweep} 960 480)"/><circle cx="960" cy="480" r="550" fill="none" stroke="rgba(250,204,21,.16)" stroke-width="1.8" stroke-dasharray="8 14" transform="rotate(${f1(-sweep*.7)} 960 480)"/><line x1="0" y1="${f1(160+u*760)}" x2="1920" y2="${f1(160+u*760)}" stroke="rgba(125,211,252,.28)" stroke-width="2.5"/></svg><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 28%,rgba(3,7,18,.68) 100%)"></div></div>`;
-    }
-    return null;
-   };
+   // 背景：enter:'flat' 时是上一镜倒下去的桌面，否则优先铺视频/新闻墙/实景底，再退回默认舞台
    c.bg=(t,cam,camp,o={})=>{
     if(enter==='flat'&&c.prev)return MV.layFlat(t,{t0:c.t0,d:.7,html:MV.still(c.prev,c.t0-.01),why:sp.says});
-    const rich=renderRichBg(t,o);
+    const rich=renderRichBg(t,sp,{i:c.i,t0:c.t0,d:c.d,F},o);
     if(rich)return rich;
     return L(cam,camp,o.z??.25,o.html??stage(o),{zi:0});
    };   // 底层 z-index:0，写在后面的东西自然盖在上面
@@ -452,24 +418,106 @@ async function use(F,o={}){
    walk(sp,'');
    return out;
   };
-  window.KIT_REPORT={shots:out.map(s=>({i:s.i,scene:s.scene,t0:+s.t0.toFixed(2),t1:+s.t1.toFixed(2),says:s.says,enter:s.enter,
+  window.KIT_REPORT={shots:out.map(s=>({i:s.i,scene:s.scene,chapter:s.p.chapter??s.p.section??null,t0:+s.t0.toFixed(2),t1:+s.t1.toFixed(2),says:s.says,enter:s.enter,
     cues:(s.p&&cuesOf(s.p))??[]})),
    warns:K.warns,policy,fiction,quota:K.quota??null};
   return out;
  };
+ // 通用动态富媒体背景渲染（供场景 c.bg 与 host.js 复用，纯函数确定性渲染）
+ function renderRichBg(t,sp={},ctx={},o={}){
+  const t0=ctx.t0??0, d=Math.max(.001,ctx.d??1), Fobj=ctx.F??K.F, idxBase=ctx.i??0;
+  const u=C((t-t0)/d);
+  const [s0,s1]=Array.isArray(sp.bgPush)?sp.bgPush:[1.04,1.14];
+  const sc=lerp(s0,s1,u);
+  const [x0,y0,x1,y1]=Array.isArray(sp.bgPan)?sp.bgPan:[-18,-8,18,8];
+  const tx=lerp(x0,x1,u), ty=lerp(y0,y1,u);
+  const dim=sp.bgDim??0.36, bl=sp.bgBlur??2.2, sat=sp.bgSat??1.1;
+  const tintCss=(sp.bgTint&&sp.bgTint!=='none')?(/^(rgb|hsl)/i.test(String(sp.bgTint).trim())?sp.bgTint:alpha(col(sp.bgTint),.42)):null;
+  const tintHtml=tintCss?`<div style="position:absolute;inset:0;background:${tintCss}"></div>`:'';
+  if(sp.bgClip){
+   const rawFr=1+Math.floor(Math.max(0,(t-t0)+(sp.bgFrom??0))*30*(sp.bgRate??1));
+   const tot=Fobj?.CL?.[sp.bgClip]??0;
+   const fr=(sp.bgLoop!==false&&tot>0)?(((rawFr-1)%tot)+1):rawFr;
+   const src=Fobj.fr(sp.bgClip,fr);
+   return `<div class="k-full" style="z-index:0;overflow:hidden;background:#070a10"><img src="${src}" style="position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;transform:translate(${f1(tx)}px,${f1(ty)}px) scale(${f3(sc)});filter:brightness(${f2(dim)}) saturate(${f2(sat)}) contrast(1.06) blur(${f1(bl)}px)">${tintHtml}<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(12,24,48,.16) 0%,rgba(5,9,18,.78) 86%)"></div></div>`;
+  }
+  if(Array.isArray(sp.bgWall)&&sp.bgWall.length>0){
+   const imgs=sp.bgWall.map(x=>typeof x==='string'?x:x?.img).filter(Boolean);
+   if(imgs.length){
+    const layout=sp.bgWallLayout??'grid';
+    const wDim=sp.bgDim??0.34, wBl=sp.bgBlur??1.8, wSat=sp.bgSat??0.92;
+    const flt=`brightness(${f2(wDim)}) saturate(${f2(wSat)}) contrast(1.06) blur(${f1(wBl)}px)`;
+    if(layout==='scroll'){
+     const rows=3, tileW=620, gap=14, stride=tileW+gap, speed=sp.bgWallSpeed??28;
+     const rep=Math.max(5,imgs.length), cycleW=rep*stride, dt=Math.max(0,t-t0);
+     let inner='';
+     for(let r=0;r<rows;r++){
+      const shift=(dt*speed*(r===1?1.15:1)+r*190)%cycleW;
+      const rx=r%2===1?(-cycleW+shift):-shift;
+      const ry=-42+r*394;
+      let tiles='';
+      for(let k=0;k<rep*2;k++){
+       const src=imgs[(k+r*2)%imgs.length];
+       tiles+=`<div style="flex:0 0 ${tileW}px;height:380px;border-radius:8px;overflow:hidden;background:#0d1322;box-shadow:0 6px 18px rgba(0,0,0,.45)"><img src="${src}" style="width:100%;height:100%;object-fit:cover;object-position:50% 25%"></div>`;
+      }
+      inner+=`<div style="position:absolute;left:0;top:${ry}px;display:flex;gap:${gap}px;transform:translateX(${f1(rx)}px)">${tiles}</div>`;
+     }
+     return `<div class="k-full" style="z-index:0;overflow:hidden;background:#060a12"><div style="position:absolute;inset:-4%;transform:rotate(-1.2deg) scale(${f3(lerp(1.02,1.06,u))});filter:${flt}">${inner}</div>${tintHtml}<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,rgba(8,14,28,.18) 0%,rgba(4,7,14,.84) 90%)"></div></div>`;
+    }else if(layout==='slant'){
+     const cols=Math.max(2,sp.bgWallCols??4), rows=4, total=cols*rows;
+     const cells=Array.from({length:total},(_,idx)=>`<div style="position:relative;overflow:hidden;border-radius:8px;background:#0d1322;box-shadow:0 8px 20px rgba(0,0,0,.5)"><img src="${imgs[idx%imgs.length]}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%"></div>`).join('');
+     const [ss0,ss1]=Array.isArray(sp.bgPush)?sp.bgPush:[1.06,1.14], ssc=lerp(ss0,ss1,u);
+     const [px0,py0,px1,py1]=Array.isArray(sp.bgPan)?sp.bgPan:[-28,-14,28,14];
+     return `<div class="k-full" style="z-index:0;overflow:hidden;background:#060a12"><div style="position:absolute;left:-260px;top:-220px;width:2440px;height:1520px;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:12px;padding:12px;transform-origin:50% 50%;transform:perspective(1200px) rotateX(8deg) rotateZ(-5deg) translate(${f1(lerp(px0,px1,u))}px,${f1(lerp(py0,py1,u))}px) scale(${f3(ssc)});filter:${flt}">${cells}</div>${tintHtml}<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,rgba(8,14,28,.16) 0%,rgba(4,7,14,.84) 90%)"></div></div>`;
+    }else{
+     const cols=Math.max(2,sp.bgWallCols??4), rows=3, total=cols*rows;
+     const cells=Array.from({length:total},(_,idx)=>`<div style="position:relative;overflow:hidden;border-radius:6px;background:#0d1322;box-shadow:0 4px 16px rgba(0,0,0,.45)"><img src="${imgs[idx%imgs.length]}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%"></div>`).join('');
+     const [gs0,gs1]=Array.isArray(sp.bgPush)?sp.bgPush:[1.02,1.10], gsc=lerp(gs0,gs1,u);
+     const [gx0,gy0,gx1,gy1]=Array.isArray(sp.bgPan)?sp.bgPan:[-32,-16,32,16];
+     return `<div class="k-full" style="z-index:0;overflow:hidden;background:#060a12"><div style="position:absolute;left:-160px;top:-90px;width:2240px;height:1260px;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:10px;padding:10px;transform:translate(${f1(lerp(gx0,gx1,u))}px,${f1(lerp(gy0,gy1,u))}px) scale(${f3(gsc)});filter:${flt}">${cells}</div>${tintHtml}<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,rgba(8,14,28,.16) 0%,rgba(4,7,14,.82) 90%)"></div></div>`;
+    }
+   }
+  }
+  if(sp.bgImg){
+   return `<div class="k-full" style="z-index:0;overflow:hidden;background:#070a10"><img src="${sp.bgImg}" style="position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;transform:translate(${f1(tx)}px,${f1(ty)}px) scale(${f3(sc)});filter:brightness(${f2(dim)}) saturate(${f2(sat)}) contrast(1.06) blur(${f1(bl)}px)">${tintHtml}<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(10,20,42,.15) 0%,rgba(5,9,18,.78) 88%)"></div></div>`;
+  }
+  if(sp.bgMode==='studio-data'){
+   const gx=f1((u*96)%64), sweep=f1(-30+u*160);
+   const bars=[32,52,68,42,78,58,88,52,72,64,82,48,74,56].map((h,idx)=>{
+    const hh=Math.max(14,h+Math.sin(u*6+idx)*14);
+    const colB=idx%3===0?'rgba(59,130,246,.34)':idx%3===1?'rgba(34,197,94,.24)':'rgba(250,204,21,.22)';
+    return `<rect x="${100+idx*126}" y="${f1(980-hh*6.2)}" width="72" height="${f1(hh*6.2)}" rx="4" fill="${colB}" stroke="rgba(147,197,253,.18)" stroke-width="1"/>`;
+   }).join('');
+   const pts=Array.from({length:17},(_,k)=>{
+    const px=k*120, py=360+Math.sin(u*4+k*.55)*95+Math.cos(k*.9)*45;
+    return `${px},${f1(py)}`;
+   }).join(' ');
+   const pts2=Array.from({length:17},(_,k)=>{
+    const px=k*120, py=520+Math.cos(u*3.5+k*.5)*85-Math.sin(k*.7)*40;
+    return `${px},${f1(py)}`;
+   }).join(' ');
+   return `<div class="k-full" style="z-index:0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1e3a6e 0%,#0f1f40 52%,#060d1f 100%)"><svg class="k-full" viewBox="0 0 1920 1080" style="opacity:.95"><defs><pattern id="sg_${idxBase}" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="translate(${gx} 0)"><path d="M 64 0 L 0 0 0 64" fill="none" stroke="rgba(125,211,252,.18)" stroke-width="1.2"/></pattern></defs><rect width="1920" height="1080" fill="url(#sg_${idxBase})"/>${bars}<polyline points="${pts}" fill="none" stroke="rgba(56,189,248,.42)" stroke-width="3"/><polyline points="${pts2}" fill="none" stroke="rgba(250,204,21,.30)" stroke-width="2.5" stroke-dasharray="10 8"/><circle cx="960" cy="480" r="390" fill="none" stroke="rgba(56,189,248,.22)" stroke-width="2.5" stroke-dasharray="16 10" transform="rotate(${sweep} 960 480)"/><circle cx="960" cy="480" r="550" fill="none" stroke="rgba(250,204,21,.16)" stroke-width="1.8" stroke-dasharray="8 14" transform="rotate(${f1(-sweep*.7)} 960 480)"/><line x1="0" y1="${f1(160+u*760)}" x2="1920" y2="${f1(160+u*760)}" stroke="rgba(125,211,252,.28)" stroke-width="2.5"/></svg>${tintHtml}<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 28%,rgba(3,7,18,.68) 100%)"></div></div>`;
+  }
+  if(sp.bgMode==='solid-data'){
+   return `<div class="k-full" style="z-index:0;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#15223c 0%,#0b111d 60%,#05080f 100%)">${tintHtml}</div>`;
+  }
+  return null;
+ }
+ K.richBg=renderRichBg;
+ window.KIT.richBg=renderRichBg;
  // 整片的提醒（不是禁令：每一条答得上"为什么这里就该这样"就留着）
- // 两套策略共用"实质错误"那一半（空镜头、没写 says、占位图、时长）；财经审美配额（真素材占比、滚数、酒红底、同一家公司同色）
- // 只在 upstream 下查，politics 换成"这一镜的事实有没有落在 editorial 里"的检查（由 check_editorial.py 做，这里只看画面侧）。
+ // 两套策略共用"实质错误"那一半（空镜头、没写 says、占位图、时长）；财经审美配额只在 upstream 下查，
+ // politics 下改为长度无关的 Q1–Q7 质量门禁（不限制总镜数和总时长，强制消灭纯色/织物底）。
  function lint(out){
   const dur=F.T.duration,up=policy!=='politics';
   out.forEach((s,i)=>{
    const tag=`第 ${i+1} 镜（${s.scene}）`,d=s.t1-s.t0,def=SCENES[s.scene];
    if(!s.says)warn(`${tag}没写 says：这一镜让观众多懂了什么？说不出来就重想这一镜`);
    if(def.minDur&&d<def.minDur)warn(`${tag}只有 ${d.toFixed(1)} 秒，${s.scene} 至少要 ${def.minDur} 秒观众才看得清`);
-   // 时政片的长镜头由下面的 quota()（画面配额 V4）统一查：挂 claimIds 不再能豁免"没有落点"
+   // 时政片的长镜头由下面的 quota()（Q4）统一按比例与落点密度检查
    if(d>6.5&&up){const beats=def.beats?def.beats(s.p):0;
     if(beats<1)warn(`${tag}有 ${d.toFixed(1)} 秒，中间没有新的落点（steps）：观众会走神，拆成两镜，或者加一两个 step`);}
-   if(i>=2&&out[i-1].scene===s.scene&&out[i-2].scene===s.scene)warn(`第 ${i-1}–${i+1} 镜连着三个 ${s.scene}：同一种画面连着出现，观众会腻；能合成一个场景的多个 steps 就合`);
+   if(up&&i>=2&&out[i-1].scene===s.scene&&out[i-2].scene===s.scene)warn(`第 ${i-1}–${i+1} 镜连着三个 ${s.scene}：同一种画面连着出现，观众会腻；能合成一个场景的多个 steps 就合`);
    if(i>=1&&s.enter!=='cut'&&s.enter===out[i-1].enter)warn(`第 ${i}、${i+1} 镜连着用 enter:'${s.enter}'：同一种接法连用，观众会看出套路`);
    if(s.enter.startsWith('push')&&s.scene!=='person')warn(`${tag}用了 push（横推）：横推是"换一个并列的主角来说"（人换人最典型，两镜都是 person 最稳；公司换公司、并列的两件事也算）。这一镜是换主角吗？是就留着，不是就改 cut 或 blur`);
    const ph=[...scanImgs(s.p)].filter(x=>x.includes('assets/kit/ph/'));if(ph.length)warn(`${tag}还在用 ${ph.length} 个占位素材（assets/kit/ph/）：成片之前换成真素材（时政片同样不许留占位图）`);
@@ -479,10 +527,6 @@ async function use(F,o={}){
    if(rolls>2)warn(`全片有 ${rolls} 处滚数（number.roll、chart.total、board 的 roll）：只在"累加"本身就是意思的时候滚，一条片一两次`);
    const wine=out.filter((s,i)=>s.p.tone==='wine'&&!(i&&out[i-1].p.tone==='wine')).length;
    if(wine>1)warn(`全片有 ${wine} 段酒红底（tone:'wine'）：酒红一条片最多一段，留给"算总账 / 亏钱"那一段，其余用 navy`);
-  }else{
-   // 时政片：票数 / 席位滚数仍然要有理由——它演的是"一边还在增加"，不是煽情
-   const rolls=out.filter(s=>s.p.roll||s.p.total||(s.p.steps??[]).some(x=>x.roll)).length;
-   if(rolls>2)warn(`全片有 ${rolls} 处滚数：时政片里滚数只在"票在增加、席次在累加"时用；各路民调的数字不滚（它不是累加）`);
   }
   // 开口要快
   const b0=F.T.beats?.[0];
@@ -495,36 +539,67 @@ async function use(F,o={}){
    const nr=out.filter(real).length;
    if(out.length>=5&&nr<out.length*.4)warn(`真素材的镜头只有 ${nr}/${out.length}（footage、person、desk、article 截图、montage、frames……；只用了占位图的不算）：少于四成就会"全是图形"，原版一半左右是实拍、原文和当事人`);
   }else{
-   // 时政片不数占比（主持长论证、读原文都可能占很久），但证据要有人签：全片至少一镜挂了 sourceIds
+   // 证据要有人签：全片至少一镜挂了 sourceIds
    const withSrc=out.filter(s=>A(s.p.sourceIds).length).length;
    if(out.length>=5&&!withSrc)warn(`全片没有一镜写 sourceIds：时政片每一处事实都要能追到 editorial.json 的来源，至少在证据镜上挂 sourceIds`);
   }
-  // 同一家公司全片同一个颜色
+  // 同一家公司全片同一个颜色（仅 upstream 财经模式）
   if(up){
    const seen={},note=(name,color,i)=>{if(!name||!color)return;const k=String(name).trim(),cc=col(color);((seen[k]??={})[cc]??=[]).push(i+1);};
    out.forEach((s,i)=>{const p=s.p;for(const n of [...A(p.nodes),...A(p.items),...A(p.cards)])if(n&&typeof n==='object')note(n.name??n.title,n.color,i);
     note(p.left?.title,p.left?.color,i);note(p.right?.title,p.right?.color,i);note(p.who?.name,p.who?.color,i);if(s.scene==='profile')note(p.name,p.color,i);});
    for(const k in seen){const cs=Object.keys(seen[k]);if(cs.length>1)warn(`「${k}」在不同镜头里用了 ${cs.length} 种颜色（${cs.map(cc=>`${cc}：第 ${[...new Set(seen[k][cc])].join('、')} 镜`).join('；')}）：同一家公司全片同一个颜色，color 直接写公司名最稳`);}
+   const nst=out.filter(s=>s.scene==='statement').length;if(nst>3)warn(`全片 ${nst} 句金句（statement）：一条片两三次，多了就不金了`);
+   const nch=out.filter(s=>s.scene==='title'&&s.p.kind==='chapter').length;if(nch>3)warn(`全片 ${nch} 张章节卡：一条片最多三张`);
   }
-  const nst=out.filter(s=>s.scene==='statement').length;if(nst>3)warn(`全片 ${nst} 句金句（statement）：一条片两三次，多了就不金了`);
-  const nch=out.filter(s=>s.scene==='title'&&s.p.kind==='chapter').length;if(nch>3)warn(`全片 ${nch} 张章节卡：一条片最多三张`);
   const kinds=new Set(out.map(s=>s.scene));
-  // 时政片的场景种类、开头长度由 quota()（V7、V9）查
+  // 时政片的场景种类、开头长度由 quota()（Q6、Q7）查
   if(up){if(dur>40&&kinds.size<4)warn(`全片只用了 ${kinds.size} 种场景（${[...kinds].join('、')}）：画面太单一`);
    if(out[0]&&out[0].t1>8)warn(`第一镜到 ${out[0].t1.toFixed(1)} 秒才换：开头要快，第一句话说完就进主体`);}
   K.quota=up?null:quota(out);
  }
- // ---------- 时政片的画面配额（v0.4）----------
- // v0.3 在 politics 策略下关掉了"真素材占比 / 长镜头 / 场景种类"这几条，结果 98 秒 7 镜、整片字卡也能零提醒通过。
- // 看不了图的执行模型只能靠这张表把关，所以这里没过 = 错误：render --check 退出码 1，preflight delivery 阻断。
- // 每条都对应"画面单调"的一个直接原因；参考值和理由见 references/politics-rules.md 的 V1–V9。
+ // ---------- 时政片的质量门禁（Q1–Q7：长度无关 + 零纯色/织物底） ----------
+ // 面向 20–30 分钟深度时政评论节目，废除固定镜头次数上限，改用比例制、滑动窗口与背景强制检查。
+ // 任何一条未过 = 错误：render --check 退出码 1，preflight delivery 阻断。
  function quota(out){
   const dur=F.T.duration,fails=[];
-  const fail=(code,msg)=>{fails.push({code,msg});warn(`【画面配额 ${code}】${msg}`);};
+  const fail=(code,msg)=>{fails.push({code,msg});warn(`【质量门禁 ${code}】${msg}`);};
   const has=v=>typeof v==='string'&&v.length>0;
+  const hasWall=p=>Array.isArray(p?.bgWall)&&p.bgWall.length>0;
   const vis=q=>!!q&&typeof q==='object'&&(has(q.img)||has(q.clip)||has(q.photo));
   const isPh=s=>[...scanImgs(s.p)].some(x=>x.includes('assets/kit/ph/'));
-  // 真素材：实拍、原文截图、当事人（占位图也算"真素材的位置"，成片前必须换，由 placeholders 单独管）
+  const DATA_SCENES=new Set(['number','equation','change','stats','bars','versus','chart','share','ranking','compare','line']);
+  const FULL_MEDIA_SCENES=new Set(['footage','montage','flash','popup']);
+
+  // Q1：背景分类（禁止非数据面板裸奔纯色/织物底/纯渐变）
+  const bgStats={native:0,bgClip:0,bgWall:0,bgImg:0,carryOver:0,dataPanel:0,solidViolation:0};
+  const hasRealBg=[],solidViolations=[];
+  out.forEach((s,i)=>{
+   const p=s.p,sc=s.scene;
+   let kind='solidViolation';
+   if(FULL_MEDIA_SCENES.has(sc))kind='native';
+   else if(sc==='host'){
+    if(p.swap&&!has(p.swap.bgClip)&&!has(p.swap.bgImg)&&!hasWall(p.swap))kind='solidViolation';
+    else kind='native';
+   }else if((['title','statement'].includes(sc)&&A(p.items).length>0)||(sc==='local-quote-card'&&has(p.img)))kind='native';
+   else if(has(p.bgClip))kind='bgClip';
+   else if(hasWall(p))kind='bgWall';
+   else if(has(p.bgImg))kind='bgImg';
+   else if((s.enter==='blur'||s.enter==='flat')&&i>0&&hasRealBg[i-1])kind='carryOver';
+   else if(DATA_SCENES.has(sc))kind='dataPanel';
+   bgStats[kind]++;
+   hasRealBg[i]=(kind!=='dataPanel'&&kind!=='solidViolation');
+   if(kind==='solidViolation')solidViolations.push(`第 ${i+1} 镜（${sc}）`);
+  });
+
+  // 字卡：画面主体只有字（图表、圆盘、地图这类"构造"不算字卡）
+  const TEXT=s=>{const p=s.p,sc=s.scene;
+   if(['agenda','verdict','stance-matrix','panel','local-quote-card','event-timeline','timeline','pol-slap'].includes(sc))return true;
+   if(sc==='statement'||sc==='title')return !A(p.items).length;
+   if(sc==='quote')return !has(p.who?.photo);
+   if(sc==='local-hero'||sc==='pol-hero')return !(has(p.img)||has(p.clip));
+   return false;};
+  // 真素材：实拍、原文截图、当事人，以及带 bgClip/bgWall 铺底的非纯字卡解释镜头
   const REAL=s=>{const p=s.p,sc=s.scene;
    if(['footage','montage','frames','popup','person','desk','device'].includes(sc))return true;
    if(sc==='article')return has(p.img);
@@ -534,51 +609,119 @@ async function use(F,o={}){
    if(sc==='local-hero'||sc==='pol-hero')return has(p.img)||has(p.clip);
    if(sc==='pol-evidence')return has(p.img);
    if(sc==='local-clash')return vis(p.left)&&vis(p.right);
+   if(!TEXT(s)&&(has(p.bgClip)||hasWall(p)))return true;
    return false;};
-  // 字卡：画面主体只有字（图表、圆盘、地图这类"构造"不算字卡）
-  const TEXT=s=>{const p=s.p,sc=s.scene;
-   if(['agenda','verdict','stance-matrix','panel','local-quote-card','event-timeline','timeline','pol-slap'].includes(sc))return true;
-   if(sc==='statement'||sc==='title')return !A(p.items).length;
-   if(sc==='quote')return !has(p.who?.photo);
-   if(sc==='local-hero'||sc==='pol-hero')return !(has(p.img)||has(p.clip));
-   return false;};
+
   const body=out.filter(s=>s.scene!=='host');   // 主持人全屏不算进素材占比的分母
   const nReal=body.filter(REAL).length,nText=body.filter(TEXT).length,nPh=out.filter(isPh).length;
-  // 原声插段（timeline.inserts）：盖住大半段原声的镜头可以长到 9 秒——观众在看当事人自己说
+
+  // 原声插段（timeline.inserts）：盖住大半段原声的镜头可适当放宽时长
   const ins=(F.T.inserts??[]).map(x=>{const ps=A(x.parts);return ps.length?[Math.min(...ps.map(q=>q.start)),Math.max(...ps.map(q=>q.end))]:null;}).filter(Boolean);
   const bite=s=>ins.some(([a,b])=>Math.min(b,s.t1)-Math.max(a,s.t0)>=(b-a)*.5);
-  // 落点：每一镜开场算 1 个，镜内的 steps / at / zoom / items 各算 1 个（一镜最多记 4 个，堆 steps 刷不了分）
+
+  // 落点与长镜头密度
   let events=0;const longs=[];
   for(const s of out){
    const def=SCENES[s.scene],d=s.t1-s.t0;let b=0;try{b=def.beats?(+def.beats(s.p)||0):0;}catch{b=0;}
    events+=1+Math.min(b,4);
-   if(s.scene!=='host'&&d>14&&!(bite(s)&&d<=16))longs.push(`第 ${s.i+1} 镜（${s.scene}）长达 ${d.toFixed(1)} 秒，单镜上限 14 秒，必须拆镜`);
-   else if(d>6.5&&b<1&&!(bite(s)&&d<=9))longs.push(`第 ${s.i+1} 镜（${s.scene}）${d.toFixed(1)} 秒没有新落点`);
-   else if(d>10&&(b<2||d/(1+Math.min(b,4))>4.5)&&!(bite(s)&&d<=12))longs.push(`第 ${s.i+1} 镜（${s.scene}）${d.toFixed(1)} 秒只有 ${b} 个落点（平均每 ${(d/(1+Math.min(b,4))).toFixed(1)} 秒一个，太慢）`);
+   if(s.scene!=='host'&&d>16&&!(bite(s)&&d<=20))longs.push(`第 ${s.i+1} 镜（${s.scene}）长达 ${d.toFixed(1)} 秒，单镜上限 16 秒（原声 20 秒），必须拆镜`);
+   else if(d>7&&b<1&&!(bite(s)&&d<=10))longs.push(`第 ${s.i+1} 镜（${s.scene}）${d.toFixed(1)} 秒没有镜内落点`);
+   else if(d>11&&(b<2||d/(1+Math.min(b,4))>4.8)&&!(bite(s)&&d<=14))longs.push(`第 ${s.i+1} 镜（${s.scene}）${d.toFixed(1)} 秒只有 ${b} 个落点（平均每 ${(d/(1+Math.min(b,4))).toFixed(1)} 秒一个，太慢）`);
   }
-  // 同一张图 / 同一段实拍当主画面：全片最多 2 镜（主持人墙上挂的东西、占位图不算——占位图另有 placeholders 管）
-  const uses={};
-  const add=(k,i)=>{if(!has(k))return;(uses[k]??=new Set()).add(i);};
-  for(const s of out){if(s.scene==='host')continue;
-   for(const q of [s.p,s.p.left,s.p.right,s.p.who])if(q&&typeof q==='object'){add(q.img,s.i);if(has(q.clip))add('clip:'+q.clip,s.i);add(q.photo,s.i);}}
-  const reused=Object.entries(uses).filter(([k,v])=>v.size>2&&!k.includes('assets/kit/ph/')).map(([k,v])=>({asset:k,shots:[...v].map(i=>i+1)}));
-  let run=1,maxRun=1,runAt=0;
-  for(let i=1;i<out.length;i++){if(out[i].scene===out[i-1].scene&&out[i].scene!=='host'){run++;if(run>maxRun){maxRun=run;runAt=i;}}else run=1;}
-  const kinds=new Set(out.map(s=>s.scene)).size,needK=dur>75?5:dur>40?4:0;
-  const nHero=out.filter(s=>s.scene==='local-hero'||s.scene==='pol-hero').length,nCard=out.filter(s=>s.scene==='local-quote-card').length;
+
+  // Q5：滑动窗口素材防重复 + 连续两镜同静图且运镜未变 + 全片比例上限
+  const mainAssetKeys=s=>{
+   const ks=[];
+   for(const q of [s.p,s.p.left,s.p.right,s.p.who]){
+    if(!q||typeof q!=='object')continue;
+    if(has(q.img)&&!q.img.includes('assets/kit/ph/'))ks.push(q.img);
+    if(has(q.photo)&&!q.photo.includes('assets/kit/ph/'))ks.push(q.photo);
+    if(has(q.clip))ks.push(`clip:${q.clip}@${Math.floor((q.from??0)/4)}`);
+   }
+   return [...new Set(ks)];
+  };
+  const bodyKeys=body.map(s=>({s,ks:mainAssetKeys(s)}));
+  const winReused=[];
+  for(let i=0;i<bodyKeys.length;i++){
+   const win=bodyKeys.slice(i,i+8),cnt={};
+   for(const w of win)for(const k of w.ks)(cnt[k]??=[]).push(w.s.i+1);
+   for(const [k,ss] of Object.entries(cnt))if(ss.length>2&&!winReused.some(x=>x.asset===k)){winReused.push({asset:k,shots:ss});}
+  }
+  const consecSame=[];
+  for(let i=1;i<bodyKeys.length;i++){
+   const a=bodyKeys[i-1],b=bodyKeys[i];
+   const shared=b.ks.filter(k=>!k.startsWith('clip:')&&a.ks.includes(k));
+   if(shared.length){
+    const mA=JSON.stringify([a.s.p.push??null,a.s.p.focus??null]),mB=JSON.stringify([b.s.p.push??null,b.s.p.focus??null]);
+    if(mA===mB)consecSame.push(`第 ${a.s.i+1}–${b.s.i+1} 镜（${shared[0]}）`);
+   }
+  }
+  const staticUse={};
+  for(const {s,ks} of bodyKeys)for(const k of ks)if(!k.startsWith('clip:'))(staticUse[k]??=[]).push(s.i+1);
+  const maxStatic=Math.max(3,Math.ceil(body.length*.08));
+  const globalReused=Object.entries(staticUse).filter(([,ss])=>ss.length>maxStatic).map(([asset,shots])=>({asset,shots}));
+
+  // Q6：同场景连续限制（host 与 footage 例外）+ 长短片场景种类下限
+  let run=0,maxRun=0,runAt=0;
+  for(let i=0;i<out.length;i++){
+   const sc=out[i].scene;
+   if(sc==='host'||sc==='footage'){run=0;continue;}
+   if(i>0&&out[i-1].scene===sc)run++;else run=1;
+   if(run>maxRun){maxRun=run;runAt=i;}
+  }
+  const kinds=new Set(out.map(s=>s.scene)).size;
+  const needK=dur>300?8:dur>120?6:dur>40?4:0;
+  const nHero=out.filter(s=>s.scene==='local-hero'||s.scene==='pol-hero').length;
+  const nCard=out.filter(s=>s.scene==='local-quote-card').length;
+  let heroConsec=false;
+  for(let i=1;i<out.length;i++){
+   if(['local-hero','pol-hero'].includes(out[i].scene)&&['local-hero','pol-hero'].includes(out[i-1].scene)){heroConsec=true;break;}
+  }
+
+  // 章节统计（20–30 分钟分章参考）
+  const chapters={};
+  for(const s of out){
+   const ch=s.p.chapter??s.p.section;
+   if(!ch)continue;
+   chapters[ch]??={shots:0,dur:0};
+   chapters[ch].shots++;
+   chapters[ch].dur=+(chapters[ch].dur+(s.t1-s.t0)).toFixed(1);
+  }
+
   const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const dataPanelPct=pct(bgStats.dataPanel,body.length);
   const m={shots:out.length,dur:+dur.toFixed(1),body:body.length,real:nReal,realPct:pct(nReal,body.length),text:nText,textPct:pct(nText,body.length),
-   interval:events?+(dur/events).toFixed(2):null,kinds,needKinds:needK,maxSameRun:maxRun,localHero:nHero,quoteCards:nCard,placeholders:nPh,reused,longShots:longs};
-  if(body.length>=5&&nReal<body.length*.4)fail('V1',`真素材镜头 ${nReal}/${body.length}（${m.realPct}%），要 ≥40%：把字卡换成实拍（footage/montage/frames）、原文截图（article/desk）、当事人（person/profile/local-clash 带 clip）`);
-  if(body.length>=5&&nText>body.length*.35)fail('V2',`字卡镜头 ${nText}/${body.length}（${m.textPct}%），要 ≤35%：stance-matrix / verdict / panel / statement / quote-card 这类全字画面，一条片只留在最需要的地方`);
-  if(dur>=20&&m.interval>3.5)fail('V3',`平均 ${m.interval} 秒才有一个新落点，要 ≤3.5 秒：拆镜，或给长镜头加 steps / at / zoom（参考片 B-roll 一镜 75 分位 2.4–3.0 秒）`);
-  if(longs.length)fail('V4',`${longs.length} 处长镜头：${longs.slice(0,4).join('；')}——拆成两镜，或加落点（原声段可到 9 秒）`);
-  if(reused.length)fail('V5',`同一素材当主画面超过 2 镜：${reused.slice(0,3).map(r=>`${r.asset}（第 ${r.shots.join('、')} 镜）`).join('；')}——每一镜换一个新画面`);
-  if(nHero>2)fail('V6',`local-hero / pol-hero（大头 + 巨字）共用了 ${nHero} 次，最多 2 次：它是封面/钩子的语汇，只放开头和落点`);
-  if(nCard>3)fail('V6',`local-quote-card 用了 ${nCard} 次，最多 3 次：有原声就放原声（footage + bite），原话卡只给没有画面的那一句`);
-  if(needK&&kinds<needK)fail('V7',`全片只用了 ${kinds} 种场景，${dur.toFixed(0)} 秒的片要 ≥${needK} 种`);
-  if(maxRun>=3)fail('V8',`第 ${runAt-maxRun+2}–${runAt+1} 镜连着 ${maxRun} 个 ${out[runAt].scene}：同一种画面最多连 2 镜`);
-  if(out[0]&&out[0].t1>8)fail('V9',`第一镜到 ${out[0].t1.toFixed(1)} 秒才换，要 ≤8 秒：开头第一句说完就换画面`);
+   interval:events?+(dur/events).toFixed(2):null,kinds,needKinds:needK,maxSameRun:maxRun,localHero:nHero,heroPct:pct(nHero,body.length),
+   quoteCards:nCard,quoteCardPct:pct(nCard,body.length),placeholders:nPh,bgStats,dataPanelPct,
+   solidViolations:solidViolations.slice(0,8),winReused,consecSame,globalReused,longShots:longs,
+   chapters:Object.keys(chapters).length?chapters:null};
+
+  // Q1：零纯色/织物背景硬门禁
+  if(solidViolations.length){
+   fail('Q1',`${solidViolations.length} 镜使用了纯色/织物背景（${solidViolations.slice(0,5).join('、')}${solidViolations.length>5?' 等':''}）：非纯数据面板场景严禁用纯色或织物底，必须加 bgClip（视频底）、bgWall（多图新闻墙）、bgImg（实景底图）或 enter:'blur'/'flat' 承接上一镜真实素材`);
+  }
+  if((body.length>=8&&bgStats.dataPanel>body.length*.15)||(body.length<8&&bgStats.dataPanel>1)){
+   fail('Q1',`无实景铺底的纯数据面板占 ${bgStats.dataPanel}/${body.length}（${dataPanelPct}%），超过上限（≥8 镜最多 15%，小样最多 1 镜）：请为部分数据镜补充 bgClip/bgWall/bgImg 或穿插实拍镜头`);
+  }
+  // Q2：真素材比例
+  if(body.length>=5&&nReal<body.length*.45)fail('Q2',`真素材镜头 ${nReal}/${body.length}（${m.realPct}%），要 ≥45%：增加实拍（footage/montage/frames）、原文截图（article/desk）、人物镜头或为解释镜铺上 bgClip/bgWall`);
+  // Q3：纯字卡比例
+  if(body.length>=5&&nText>body.length*.30)fail('Q3',`字卡镜头 ${nText}/${body.length}（${m.textPct}%），要 ≤30%：stance-matrix / verdict / panel / statement / local-quote-card 这类纯字画面只留在最关键处`);
+  // Q4：节奏与模板比例（不限总时长/总镜数）
+  if(dur>=20&&m.interval>4.0)fail('Q4',`平均 ${m.interval} 秒才有一个新落点，要 ≤4.0 秒：拆镜，或给长镜头加 steps / at / zoom`);
+  if(longs.length)fail('Q4',`${longs.length} 处长镜头：${longs.slice(0,4).join('；')}`);
+  if(body.length>=12&&nHero>body.length*.18)fail('Q4',`local-hero / pol-hero 占 ${nHero}/${body.length}（${m.heroPct}%），要 ≤18%：大头巨字只放钩子与章节高潮落点`);
+  if(body.length>=12&&heroConsec)fail('Q4',`local-hero / pol-hero 不得连续两镜出现，必须切入实拍、新闻截图或数据证据`);
+  if(body.length>=12&&nCard>body.length*.18)fail('Q4',`local-quote-card 占 ${nCard}/${body.length}（${m.quoteCardPct}%），要 ≤18%：有原声优先放 footage + bite`);
+  // Q5：滑动窗口防重复
+  if(winReused.length)fail('Q5',`连续 8 镜窗口内同一素材出现超过 2 次：${winReused.slice(0,3).map(r=>`${r.asset}（第 ${r.shots.join('、')} 镜）`).join('；')}`);
+  if(consecSame.length)fail('Q5',`连续两镜使用完全相同的静图且推拉/焦点未变：${consecSame.slice(0,3).join('；')}`);
+  if(globalReused.length)fail('Q5',`全片同一张静图作为主画面超过 ${maxStatic} 次（总镜数 8% 上限）：${globalReused.slice(0,3).map(r=>`${r.asset}（${r.shots.length} 镜）`).join('；')}`);
+  // Q6：场景多样性与防连续单调
+  if(needK&&kinds<needK)fail('Q6',`${dur.toFixed(0)} 秒的片子只用了 ${kinds} 种场景，至少需要 ${needK} 种（>40s ≥4，>120s ≥6，>300s ≥8）`);
+  if(maxRun>=3)fail('Q6',`第 ${runAt-maxRun+2}–${runAt+1} 镜连着 ${maxRun} 个 ${out[runAt].scene}：除 host/footage 外同一种场景最多连 2 镜`);
+  // Q7：开场抓取节奏
+  if(out[0]&&out[0].t1>8)fail('Q7',`第一镜到 ${out[0].t1.toFixed(1)} 秒才换，要 ≤8 秒：开场第一句话说完必须切画面`);
   // 主持人在画面里的比例：只提醒（口播片参考 60–75%，其中全屏 30–55%；短片可以更高）
   const hostT=out.reduce((a,s)=>a+((s.scene==='host'||s.p.host)?s.t1-s.t0:0),0),fullT=out.reduce((a,s)=>a+(s.scene==='host'?s.t1-s.t0:0),0);
   if(hostT>0){m.hostPct=pct(hostT,dur);m.hostFullPct=pct(fullT,dur);
